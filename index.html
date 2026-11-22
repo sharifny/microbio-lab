@@ -380,11 +380,11 @@ function renderHome(root){
     <div class="countdown-row">
       <div class="countdown-box" style="text-align:center;">
         <b style="font-size:40px; color:${urgencyColor};">${daysLeft}</b>
-        <span>days to the Practical<br><b style="font-size:13px; color:var(--ink-soft);">Dec 13</b></span>
+        <span>days to the Practical<br><b style="font-size:13px; color:var(--ink-soft);">Dec 12</b></span>
       </div>
       <div class="countdown-box" style="text-align:center;">
         <b style="font-size:22px;">${Math.max(daysUntil(KEY_DATES.prePractical),0)}</b>
-        <span>days to Pre-Practical quiz<br><b style="font-size:13px; color:var(--ink-soft);">Dec 6</b></span>
+        <span>days to Pre-Practical quiz<br><b style="font-size:13px; color:var(--ink-soft);">Dec 5</b></span>
       </div>
     </div>
     <div class="progress-label" style="margin-top:14px;"><span>Overall exam-readiness</span><span>${ready}/${ids.length} cleared</span></div>
@@ -857,7 +857,7 @@ function renderExam(root){
   if (examState.finished) return renderExamSummary(root);
   renderExamStation(root);
 }
-const KEY_DATES = { prePractical: "2026-12-06", practical: "2026-12-13" };
+const KEY_DATES = { prePractical: "2026-12-05", practical: "2026-12-12" };
 function daysUntil(dateStr){
   const target = new Date(dateStr+"T00:00:00");
   const now = new Date();
@@ -869,8 +869,8 @@ function renderExamStart(root){
   const dFull = daysUntil(KEY_DATES.practical);
   card.innerHTML = `<div class="stage-title">Exam &mdash; Full Randomized Practice</div>
     <div class="countdown-row">
-      <div class="countdown-box"><b>${dPre>=0?dPre:0}</b>days to Pre-Practical quiz (Dec 6)</div>
-      <div class="countdown-box"><b>${dFull>=0?dFull:0}</b>days to the Practical (Dec 13)</div>
+      <div class="countdown-box"><b>${dPre>=0?dPre:0}</b>days to Pre-Practical quiz (Dec 5)</div>
+      <div class="countdown-box"><b>${dFull>=0?dFull:0}</b>days to the Practical (Dec 12)</div>
     </div>
     <div class="meta-row" style="margin-top:12px;">2 questions per station, mixing picture-ID and fill-in-blank &mdash; matching the 25-station/2-question format.</div>
     <button class="action" id="examTaste" style="margin-top:6px;">Pre-Practical Taste Test (6 stations)</button>
