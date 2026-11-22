@@ -43,7 +43,7 @@ button.ghost { background:transparent; border:1px solid var(--border); color:var
 .caution-box { background:#fdf3e3; border:1px solid var(--amber); color:#7a5a12; border-radius:8px; padding:8px; font-size:12px; margin-bottom:10px;}
 .lab-tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; background:var(--border); margin-bottom:8px; }
 .review-item { padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
-.pin-dot { position:absolute; width:16px; height:16px; border-radius:50%; background:rgba(255,80,0,0.85); border:2px solid white; transform:translate(-50%,-50%); cursor:pointer; }
+.pin-dot { position:absolute; width:17px; height:17px; border-radius:50%; background:rgba(29,78,137,0.9); border:1.5px solid white; transform:translate(-50%,-50%); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; color:white; box-shadow:0 1px 3px rgba(0,0,0,0.3); line-height:1; }
 .pin-wrap { position:relative; display:inline-block; }
 select { padding:6px; border-radius:6px; }
 .progress-outer { height:14px; background:var(--border); border-radius:8px; overflow:hidden; width:100%; }
@@ -807,7 +807,7 @@ let msCurrent = null, msAnswered=false;
 function renderMicroscope(root){
   const card = document.createElement("div"); card.className="card";
   card.innerHTML = `<div class="stage-title">Microscope parts</div>
-    <div class="meta-row">Click the point that matches the name below. Click anywhere near a part's line-start to select it.</div>`;
+    <div class="meta-row">Every lettered point is always visible. Click the letter that matches the name below.</div>`;
   root.appendChild(card);
 
   if (!msCurrent) msCurrent = weightedPick(MS_POINTS.map((p,i)=>({...p,idx:i})), p=>"ms_"+p.idx);
@@ -822,21 +822,18 @@ function renderMicroscope(root){
     const dot = document.createElement("div");
     dot.className="pin-dot";
     dot.style.left = p.x+"%"; dot.style.top = p.y+"%";
-    dot.style.opacity = "0.0";
+    dot.textContent = String.fromCharCode(65+i); // always visible: A, B, C...
     dot.onclick = ()=>{
       if (msAnswered) return;
       msAnswered = true;
       const correct = i===target.idx;
       record("ms_"+target.idx, correct);
-      dot.style.opacity="1";
-      dot.style.background = correct ? "rgba(47,111,79,0.9)" : "rgba(182,57,46,0.9)";
+      dot.style.background = correct ? "rgba(47,111,79,0.95)" : "rgba(182,57,46,0.95)";
       if (!correct){
-        // also reveal where the correct answer actually was, so a miss still teaches something
-        const correctDot = dotEls[target.idx];
-        correctDot.style.opacity = "1";
-        correctDot.style.background = "rgba(47,111,79,0.9)";
+        // also highlight where the correct answer actually was, so a miss still teaches something
+        dotEls[target.idx].style.background = "rgba(47,111,79,0.95)";
       }
-      fb.innerHTML = `<div class="feedback ${correct?'correct':'incorrect'}">${correct?'Correct!':'Not quite.'} That was: <b>${target.name}</b></div>`;
+      fb.innerHTML = `<div class="feedback ${correct?'correct':'incorrect'}">${correct?'Correct!':'Not quite.'} That was: <b>${target.name}</b> (${String.fromCharCode(65+target.idx)})</div>`;
       setTimeout(()=>{ msCurrent=null; render(); }, 1600);
     };
     dotEls.push(dot);
