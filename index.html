@@ -392,6 +392,60 @@
       attempted yet, or - once all 5 are done - retake your lowest-scoring one) so there's
       always one obvious next step instead of having to decide where to go.
 -->
+<!--
+  v14 (2026-12-11): Study Guide answers now show their related images too.
+    - Revealing a Study Guide question's answer (the "Show the Study Guide answer" toggle)
+      now also shows every image tagged to that question number underneath the text: the
+      picture-ID quiz photos, any reference-only images, and the microscope/oil-immersion
+      diagram (once each) if that question involves one of their labeled points. Tap any
+      image to see it full-size, same as the Images tab gallery. Questions with no related
+      images (pure text/steps questions) are unaffected - nothing extra is shown.
+-->
+<!--
+  v15 (2026-12-11): Tests tab gets a full reference table for every Lab 6/7 biochemical test.
+    - New "View full Tests reference table" toggle at the top of the Tests tab (switches away
+      from the practice-question flow without touching nav/routing - "Back to practice"
+      returns to it exactly as it was).
+    - All 13 Lab 6/7 tests in one place, each with: clickable image(s), substrate, media,
+      reagents (where applicable), rationale (why the test is run), basis (the actual
+      mechanism producing the visible result), application (what it's used to distinguish),
+      and every possible outcome (not just pass/fail - SIM and litmus milk each have several
+      distinct readable results, nitrate reduction's 3-way direct/zinc-confirmed logic is
+      spelled out in full).
+    - Built-in self-quiz mode ("Quiz me on this table"): each test's name/lab-tag/image stay
+      visible as the prompt, but substrate/media/reagents/rationale/basis/application/outcomes
+      are hidden behind a per-test "Reveal" button - so you can look at the image, try to
+      recall everything about that test, then check yourself one test at a time. Turning quiz
+      mode back on always starts a fresh reveal state.
+-->
+<!--
+  v16 (2026-12-11): Tests tab now covers all 46 review questions, not just Lab 6/7 - and the
+  reference table is the tab's default view instead of something you had to switch into.
+    - Added 15 new reference entries: Media/Lab 5 (MacConkey, EMB, PEA, MSA, blood agar),
+      Antibiotics & Sensitivity/Lab 9 (one comprehensive Kirby-Bauer entry that also folds in
+      every related Q32-40 concept - bactericidal/bacteriostatic/antiseptic/disinfectant/
+      sterilization, broad- vs narrow-spectrum with examples, the Gram-stain/antibiotic
+      relationship, and the most-sensitive/most-resistant facts), and Pathogen ID/Lab 10
+      (hemolysis patterns, bacitracin disk test, bile esculin, 6.5% NaCl broth, MSA for Staph
+      species ID, novobiocin disk test, coagulase, DNase, optochin) - 28 entries total, grouped
+      under 4 category headers (Media / Tests / Antibiotics & Sensitivity / Pathogen ID) in one
+      continuous table. Content for the 15 new entries is sourced from the course's own Lab 5/9/
+      10 material (lab4-powerpoint.pdf, Lab 10.pdf, Lab 10+11 Transcript, lab4-textbook-pages.pdf
+      Experiment 14, Review Practical Examination parts AB.pdf) plus the app's own already-vetted
+      fillBlank/blindId facts for those labs; standard, well-established mechanism details fill
+      gaps the slides don't spell out verbatim, same as the original 13 Lab 6/7 entries in v15.
+    - The reference table is now the Tests tab's DEFAULT view (no more toggling into it) - a
+      small secondary "Switch to practice quiz" link switches to the old Lab 6/7 picture-ID/
+      fill-in-blank flow instead, and back.
+    - Quiz mode redesigned to be granular and to hide the test's name too, not just its details:
+      each card shows only its image(s) at first; name, every fact (substrate/media/reagents/
+      etc.), every section (rationale/basis/application), and the outcomes list are EACH behind
+      their own small "Reveal" prompt, so you can test yourself piece by piece ("what test is
+      this?", "what's the substrate?", "what's the basis?"...) instead of one all-or-nothing
+      reveal per test. Turning quiz mode back on always starts every field fresh/hidden again.
+    - Entries with no matching image already in the app's asset set (Bacitracin disk test, 6.5%
+      NaCl broth, Novobiocin disk test, Optochin test) say so plainly instead of showing nothing.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -528,6 +582,20 @@ header { flex-direction:column; align-items:stretch; }
 .next-up-card { border:2px solid var(--accent2); background:linear-gradient(135deg, var(--card), var(--bg)); }
 .next-up-card button.action { background:var(--accent2); font-size:15px; padding:11px 18px; }
 .flag-row.flag-row-bottom { justify-content:flex-start; margin:10px 0 0; }
+/* v15: Tests reference table */
+.test-card { border-left:4px solid var(--accent2); }
+.test-fact-grid { display:flex; flex-direction:column; gap:4px; font-size:13px; margin:10px 0; background:var(--bg); border-radius:8px; padding:10px 12px; }
+.test-section { font-size:13px; margin-top:10px; line-height:1.5; }
+.test-outcomes { margin-top:6px; }
+.test-outcome-row { font-size:13px; padding:5px 0; border-bottom:1px dashed var(--border); }
+.test-outcome-row:last-child { border-bottom:none; }
+/* v16: all 4 categories merged into the Tests tab's reference table (now the tab's default
+   view), plus per-field quiz prompts that hide the test name too, not just the details. */
+.tests-group-header { font-weight:700; font-size:14px; color:var(--accent2); margin:18px 0 6px; text-transform:uppercase; letter-spacing:0.04em; border-bottom:2px solid var(--accent2); padding-bottom:4px; }
+.tests-group-header:first-of-type { margin-top:4px; }
+.tests-lab-divider { font-weight:700; font-size:12px; color:var(--ink-soft); margin:10px 0 4px; text-transform:uppercase; letter-spacing:0.04em; }
+.test-card .ghost[data-reveal-field] { display:block; width:100%; text-align:left; margin:4px 0; }
+.test-no-image { font-size:12px; font-style:italic; color:var(--ink-soft); margin:8px 0; }
 </style>
 </head>
 <body>
@@ -995,10 +1063,588 @@ const LAB_TO_CATEGORY = {
 const CATEGORY_LABEL = {media:"Media", biochem:"Tests", abx:"Antibiotics & Sensitivity", pathid:"Pathogen ID"};
 const CATEGORY_DESC = {
   media: "Identifying culture media by what you see growing on them \u2014 MacConkey, EMB, PEA, MSA, and the general medium types (selective, differential, chemically defined, complex).",
-  biochem: "Lab 6/7 metabolic tests \u2014 name the test, read positive vs. negative, name the reagent or indicator.",
+  biochem: "Every test, medium &amp; ID procedure across the whole practical \u2014 Media (Lab 5), metabolic tests (Lab 6/7), antibiotics &amp; Kirby-Bauer (Lab 9), and pathogen ID (Lab 10) \u2014 as one reference table with a built-in quiz mode. (The picture-ID/fill-in-blank practice pool below is still Lab 6/7 specifically.)",
   abx: "Lab 9 \u2014 antibiotic terminology, Kirby-Bauer disk diffusion, zones of inhibition.",
   pathid: "Lab 10 \u2014 putting test results together to name the organism: hemolysis patterns, coagulase, DNase, optochin, bile esculin."
 };
+
+// ---------- TESTS REFERENCE TABLE (v15) - every Lab 6/7 biochemical test in one place ----------
+// image refs point at existing DATA.blindId / DATA.studyOnly ids rather than duplicating any
+// base64 - resolveTestImage() below looks them up at render time.
+const TESTS_TABLE = [
+  {
+    name: "Starch hydrolysis", lab: "Lab 6", qnum: [18],
+    substrate: "Starch (built into the agar)", media: "Starch agar",
+    reagents: "Iodine (flooded onto the plate after incubation)",
+    rationale: "Checks whether the organism can break down a large polysaccharide (starch) it can't absorb whole.",
+    basis: "A starch-hydrolyzing organism secretes extracellular amylase, which breaks starch down into smaller sugars it can take up. Iodine forms a blue-black complex with intact starch but not with the breakdown products, so wherever starch has been digested, no color forms.",
+    application: "Identifies amylase producers (starch hydrolysis is one of several hydrolytic-enzyme tests used in the Lab 6/7 battery).",
+    outcomes: [
+      {label:"Positive", desc:"Clear halo/zone around the growth after iodine is added"},
+      {label:"Negative", desc:"Blue-black color right up to the growth - no clearing"}
+    ],
+    images: [{ref:"img", id:"lab6_starch_agar_plate_A.png"}, {ref:"img", id:"lab6_starch_agar_plate_B.png"}]
+  },
+  {
+    name: "Lipid hydrolysis (lipase)", lab: "Lab 6", qnum: [19],
+    substrate: "Tributyrin (a triglyceride/lipid, emulsified into the agar so it starts out opaque)", media: "Tributyrin agar",
+    reagents: "None - read directly, no reagent needed",
+    rationale: "Checks whether the organism can break down fats it can't absorb whole.",
+    basis: "A lipid-hydrolyzing organism secretes extracellular lipase, which splits the emulsified fat into fatty acids and glycerol. This clears the agar's opacity around the growth, since the fat droplets causing the cloudiness are broken down.",
+    application: "Identifies lipase producers, parallel in logic to the starch test but for fats instead of carbohydrate.",
+    outcomes: [
+      {label:"Positive", desc:"Clear/transparent zone around the growth"},
+      {label:"Negative", desc:"Agar stays opaque/cloudy right up to the growth"}
+    ],
+    images: [{ref:"img", id:"lab6_lipid_hydrolysis_tributyrin.png"}]
+  },
+  {
+    name: "Methyl Red (MR)", lab: "Lab 6", qnum: [20,21],
+    substrate: "Glucose (in a buffered peptone-glucose broth)", media: "MR-VP broth",
+    reagents: "Methyl red indicator (added after incubation)",
+    rationale: "Distinguishes organisms by HOW STRONGLY acidic their glucose fermentation end-products are.",
+    basis: "Mixed-acid fermenters (e.g. E. coli) produce enough stable acid (lactic, acetic, formic, succinic) to drop and hold the broth's pH below about 4.4, even after the buffer in the medium. Methyl red is red below that pH and yellow above it.",
+    application: "Part of the IMViC panel; MR is almost always the mirror image of VP on the same broth, since the two tests represent two different, mutually exclusive fermentation pathways for the same sugar.",
+    outcomes: [
+      {label:"Positive", desc:"Broth turns red after methyl red is added"},
+      {label:"Negative", desc:"Broth stays yellow"}
+    ],
+    images: [{ref:"img", id:"lab6_MR_test_tubes_unlabeled.png"}, {ref:"study", id:"STUDYMODE_lab6_MRVP_posneg_labeled.png"}]
+  },
+  {
+    name: "Voges-Proskauer (VP)", lab: "Lab 6", qnum: [20,22],
+    substrate: "Glucose (same MR-VP broth as the MR test)", media: "MR-VP broth",
+    reagents: "Barritt's reagents A (alpha-naphthol) and B (KOH)",
+    rationale: "Distinguishes organisms that ferment glucose down the butanediol pathway instead of the mixed-acid pathway.",
+    basis: "Butanediol-pathway fermenters (e.g. Enterobacter, Klebsiella) produce acetoin (2,3-butanediol's precursor) as their main end product instead of stable acids. Acetoin reacts with alpha-naphthol and KOH to form a red/pink complex.",
+    application: "Part of the IMViC panel; read 15-30 minutes after adding both reagents, since the color takes time to develop.",
+    outcomes: [
+      {label:"Positive", desc:"Red/pink color develops after both reagents are added"},
+      {label:"Negative", desc:"No color change (stays the reagents' own copper-ish color)"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab6_MRVP_posneg_labeled.png"}]
+  },
+  {
+    name: "Indole", lab: "Lab 6", qnum: [23],
+    substrate: "Tryptophan (in tryptone broth)", media: "Tryptone broth",
+    reagents: "Kovac's reagent (para-dimethylaminobenzaldehyde)",
+    rationale: "Checks whether the organism can break down the amino acid tryptophan.",
+    basis: "An indole-positive organism produces tryptophanase, which cleaves tryptophan into indole (among other products). Kovac's reagent, layered on top after incubation, reacts with indole to form a red ring at the interface.",
+    application: "Part of the IMViC panel - e.g. E. coli is indole-positive, Enterobacter/Klebsiella are indole-negative.",
+    outcomes: [
+      {label:"Positive", desc:"Red ring forms at the top of the tube after Kovac's is added"},
+      {label:"Negative", desc:"Top layer stays yellow - no red ring"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab6_indole_ornithine_labeled.png"}]
+  },
+  {
+    name: "Simmons Citrate", lab: "Lab 6", qnum: [24],
+    substrate: "Citrate (as the ONLY carbon source) and ammonium salts (as the only nitrogen source)", media: "Simmons citrate agar (contains bromothymol blue indicator)",
+    reagents: "None - the indicator is built into the medium",
+    rationale: "Checks whether the organism can survive using citrate as its sole source of carbon and energy.",
+    basis: "An organism that can use citrate grows and, in using up the ammonium salts for nitrogen, releases ammonia and raises the medium's pH. Bromothymol blue shifts from its neutral green to Prussian blue as the medium becomes alkaline.",
+    application: "Part of the IMViC panel - e.g. Enterobacter/Klebsiella/Citrobacter are citrate-positive, E. coli is citrate-negative.",
+    outcomes: [
+      {label:"Positive", desc:"Growth present AND medium turns blue"},
+      {label:"Negative", desc:"No growth, medium stays its original green"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab6_citrate_test_composite_labeled.png"}]
+  },
+  {
+    name: "SIM medium (Sulfide-Indole-Motility)", lab: "Lab 6", qnum: [25],
+    substrate: "Sulfur-containing amino acids (for H2S), tryptophan (for indole), and a soft 0.4% agar base (for motility)", media: "SIM deep (stabbed straight down the middle, not streaked)",
+    reagents: "Kovac's reagent, added to the top AFTER incubation, to read the indole half of the result",
+    rationale: "Reads three different things from one stabbed tube: whether the organism is motile, whether it produces H2S, and whether it produces indole.",
+    basis: "Motility: a motile organism swims out from the stab line, clouding the whole tube; a non-motile one stays as a thin line of growth exactly along the stab. H2S: organisms that reduce sulfur compounds release H2S gas, which reacts with iron salts in the medium to form a black precipitate along the stab. Indole: same tryptophanase/Kovac's chemistry as the standalone indole test above.",
+    application: "Widely used across the Enterobacteriaceae identification scheme - e.g. a motile, H2S-positive, indole-negative pattern points toward Proteus/Salmonella, while non-motile and indole-positive points toward E. coli-like organisms.",
+    outcomes: [
+      {label:"Motile", desc:"Diffuse cloudiness spreading out from the stab line, not just along it"},
+      {label:"Non-motile", desc:"Growth stays concentrated right along the stab line only"},
+      {label:"H2S positive", desc:"Black precipitate forms along the stab"},
+      {label:"H2S negative", desc:"No black precipitate"},
+      {label:"Indole positive", desc:"Red ring at the top after Kovac's reagent is added"},
+      {label:"Indole negative", desc:"No red ring after Kovac's reagent is added"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab6_SIM_ABCD_labeled.png"}]
+  },
+  {
+    name: "Urease", lab: "Lab 6", qnum: [26],
+    substrate: "Urea", media: "Urea broth/agar (contains phenol red indicator)",
+    reagents: "None - the indicator is built into the medium",
+    rationale: "Checks whether the organism can hydrolyze urea.",
+    basis: "A urease-positive organism produces urease, which breaks urea down into ammonia and CO2. The ammonia raises the medium's pH, turning phenol red from its original orange/yellow to pink/magenta.",
+    application: "Classic test for picking out strong, rapid urease-producers like Proteus from other Enterobacteriaceae.",
+    outcomes: [
+      {label:"Positive", desc:"Medium turns pink/magenta"},
+      {label:"Negative", desc:"Medium stays orange/yellow - no color change"}
+    ],
+    images: [{ref:"img", id:"lab6_urease_test_tubes.png"}]
+  },
+  {
+    name: "Sugar fermentation (Durham tube)", lab: "Lab 7", qnum: [16,27],
+    substrate: "A specific carbohydrate (e.g. glucose, lactose, or sucrose depending on the tube)", media: "Fermentation broth with phenol red indicator, plus an inverted Durham tube to trap gas",
+    reagents: "None - the indicator is built into the broth",
+    rationale: "Checks whether the organism can ferment a specific sugar, and whether that fermentation produces gas as well as acid.",
+    basis: "If the organism ferments the sugar, acidic end-products drop the pH and turn phenol red from red/pink to yellow. If the fermentation pathway also produces gas (CO2 and/or H2), that gas collects as a visible bubble trapped inside the inverted Durham tube.",
+    application: "Used broadly to profile an unknown organism's sugar-fermentation pattern as part of a larger biochemical test battery.",
+    outcomes: [
+      {label:"No fermentation", desc:"Broth stays red/pink, no gas bubble"},
+      {label:"Acid only", desc:"Broth turns yellow, no gas bubble in the Durham tube"},
+      {label:"Acid + gas", desc:"Broth turns yellow AND a gas bubble is visible in the Durham tube"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab7_fermentation_ABC_tubes_labeled.png"}]
+  },
+  {
+    name: "Litmus milk", lab: "Lab 7", qnum: [28],
+    substrate: "Lactose and milk proteins (casein)", media: "Litmus milk (milk + litmus, which acts as both a pH indicator and a redox indicator)",
+    reagents: "None - the indicator is built into the medium",
+    rationale: "Reads several different metabolic abilities at once (fermentation, proteolysis, reduction) from one tube, since litmus milk supports many different reactions depending on the organism's enzymes.",
+    basis: "Lactose fermentation drops pH, turning litmus pink and often clotting the milk into an acid curd. Proteolytic enzymes digest the casein, clearing/peptonizing the medium. Some organisms reduce litmus to a colorless state (whitens the milk). Alkaline-producing organisms turn litmus blue. Heavy gas production during fermentation can physically break the curd apart (\"stormy fermentation\").",
+    application: "Gives a multi-part readout in one tube rather than needing several separate tests.",
+    outcomes: [
+      {label:"A - Acid", desc:"Milk turns pink-red"},
+      {label:"C - Coagulation", desc:"Milk protein clots into a curd"},
+      {label:"K - Alkaline", desc:"Milk turns/stays blue"},
+      {label:"D - Digestion (peptonization)", desc:"Medium clears as casein is digested"},
+      {label:"RED - Reduction", desc:"Litmus is reduced, milk turns whitish"},
+      {label:"G - Gas", desc:"Bubbles visible in the medium"},
+      {label:"SF - Stormy fermentation", desc:"The curd is broken apart by abundant gas"},
+      {label:"NF - No fermentation", desc:"Milk stays its original purplish-blue, unchanged"}
+    ],
+    images: [{ref:"img", id:"lab7_litmus_milk_gradient.png"}]
+  },
+  {
+    name: "Nitrate reduction", lab: "Lab 7", qnum: [29],
+    substrate: "Nitrate (KNO3)", media: "Nitrate broth",
+    reagents: "Nitrate reagent A (sulfanilic acid), Nitrate reagent B (dimethyl-naphthylamine), and zinc dust if needed",
+    rationale: "Checks whether the organism can reduce nitrate, and distinguishes a true negative from an organism that reduced it all the way past the point the main reagents can detect.",
+    basis: "An organism with nitrate reductase reduces nitrate (NO3-) to nitrite (NO2-), or in some cases further still (to N2 gas). Adding reagents A and B detects nitrite directly, forming red if nitrite is present. If no red appears, that's ambiguous - either the organism never touched the nitrate, or it reduced the nitrite further past detection - so zinc dust is added as a control: zinc chemically converts any UNREACTED nitrate still sitting in the tube into nitrite. Red appearing only after zinc confirms the nitrate was never reduced by the organism (a true negative); still no red after zinc confirms the organism really did reduce it further (a true positive, confirmed indirectly).",
+    application: "Widely used across bacterial identification schemes; most Enterobacteriaceae are nitrate-positive.",
+    outcomes: [
+      {label:"Positive (direct)", desc:"Red color after adding reagents A and B, before any zinc is needed"},
+      {label:"Negative (after zinc)", desc:"No color after A+B, but red appears once zinc dust is added"},
+      {label:"Positive (confirmed after zinc)", desc:"No color after A+B, and still no color after zinc dust"}
+    ],
+    images: [{ref:"img", id:"lab7_nitrate_broth_tube.png"}, {ref:"study", id:"STUDYMODE_lab7_nitrate_tubes1_labeled.png"}, {ref:"study", id:"STUDYMODE_lab7_nitrate_tubes2_labeled.png"}, {ref:"study", id:"STUDYMODE_lab7_nitrate_reagent_demo_labeled.png"}]
+  },
+  {
+    name: "Catalase", lab: "Lab 7", qnum: [30],
+    substrate: "Hydrogen peroxide (H2O2), applied directly to a colony", media: "None - direct slide test on existing growth, no incubation",
+    reagents: "Hydrogen peroxide",
+    rationale: "Checks whether the organism can break down hydrogen peroxide, a toxic byproduct of aerobic metabolism.",
+    basis: "Catalase-positive organisms produce the enzyme catalase, which breaks H2O2 down into water and oxygen gas - visible immediately as bubbling.",
+    application: "Classic, fast test for telling Staphylococcus (catalase-positive) apart from Streptococcus (catalase-negative).",
+    outcomes: [
+      {label:"Positive", desc:"Immediate, visible bubbling"},
+      {label:"Negative", desc:"No bubbles"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab7_catalase_slide_labeled.png"}]
+  },
+  {
+    name: "Oxidase", lab: "Lab 7", qnum: [31],
+    substrate: "Oxidase reagent (e.g. tetramethyl-p-phenylenediamine), applied to a colony on a test strip", media: "None - direct strip test on existing growth",
+    reagents: "Oxidase reagent",
+    rationale: "Checks whether the organism has cytochrome c oxidase, the terminal enzyme of the electron transport chain in aerobic/many facultative organisms.",
+    basis: "The reagent acts as an artificial electron donor; if cytochrome c oxidase is present, it oxidizes the reagent, turning it dark purple/blue within about 10-20 seconds.",
+    application: "Enterobacteriaceae are ALL oxidase-negative - a key feature that separates them from oxidase-positive organisms like Pseudomonas.",
+    outcomes: [
+      {label:"Positive", desc:"Colony turns dark blue/purple within ~10-20 seconds"},
+      {label:"Negative", desc:"No color change in that window"}
+    ],
+    images: [{ref:"img", id:"lab7_oxidase_test_strip_result.png"}]
+  },
+
+  // ---------- v16: Media (Lab 5, Q15) ----------
+  {
+    name: "MacConkey agar", category: "media", lab: "Lab 5", qnum: [15],
+    facts: [
+      {label:"Type", value:"Selective AND differential"},
+      {label:"Selective agents", value:"Bile salts and crystal violet dye"},
+      {label:"Differential indicator", value:"Neutral red pH indicator"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Isolates and distinguishes Gram-negative enteric bacteria (e.g. from stool or urine) while suppressing the Gram-positive background flora that would otherwise overgrow the plate."},
+      {label:"Basis of the test", value:"Bile salts and crystal violet inhibit most Gram-positive organisms, leaving Gram-negative rods to grow. Among the survivors, lactose fermenters acidify the medium; the neutral red indicator turns pink/red wherever that acid forms, while non-fermenters stay pale/colorless."},
+      {label:"Application", value:"Distinguishes lactose-fermenting Gram-negative rods (e.g. E. coli - pink, often with a dark precipitate center) from non-fermenters (e.g. Salmonella, Shigella - colorless), while excluding Gram-positive organisms entirely."}
+    ],
+    outcomes: [
+      {label:"Gram-positive organisms", desc:"No growth - inhibited by bile salts and crystal violet"},
+      {label:"Lactose fermenter (Gram-negative)", desc:"Pink/red colonies (E. coli can also show a dark, metallic-looking center)"},
+      {label:"Non-fermenter (Gram-negative)", desc:"Colorless/pale colonies (e.g. Salmonella, Shigella)"}
+    ],
+    images: [{ref:"img", id:"lab5_macconkey_agar_plate.png"}]
+  },
+  {
+    name: "EMB (Eosin Methylene Blue) agar", category: "media", lab: "Lab 5", qnum: [15],
+    facts: [
+      {label:"Type", value:"Selective AND differential"},
+      {label:"Selective agents", value:"Eosin Y and methylene blue dyes"},
+      {label:"Differential readout", value:"Dyes precipitate onto colonies that produce strong acid"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Isolates Gram-negative organisms and specifically highlights strong lactose fermenters - a classic indicator medium for E. coli."},
+      {label:"Basis of the test", value:"Eosin and methylene blue dyes inhibit Gram-positive growth. Strong lactose fermenters produce enough acid that the dyes precipitate onto the colony surface, producing a distinctive green metallic sheen; weak or non-fermenters don't acidify the medium enough to produce that sheen."},
+      {label:"Application", value:"Classic for distinguishing E. coli (green metallic sheen - strong fermenter) from weaker fermenters/non-fermenters, and used in food/water testing as an E. coli/coliform indicator."}
+    ],
+    outcomes: [
+      {label:"Strong lactose fermenter (e.g. E. coli)", desc:"Colonies with a green metallic sheen"},
+      {label:"Weak fermenter", desc:"Pink/mucoid colonies, no sheen"},
+      {label:"Non-fermenter", desc:"Colorless colonies"},
+      {label:"Gram-positive organisms", desc:"No growth"}
+    ],
+    images: [{ref:"img", id:"lab5_emb_agar_plate.png"}]
+  },
+  {
+    name: "PEA (Phenylethyl Alcohol) agar", category: "media", lab: "Lab 5", qnum: [15],
+    facts: [
+      {label:"Type", value:"Selective only - NOT differential"},
+      {label:"Selective agent", value:"Phenylethyl alcohol"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Used purely to isolate Gram-positive organisms from a mixed/contaminated specimen - there's no need (or ability) to tell different Gram-positive species apart on this plate."},
+      {label:"Basis of the test", value:"Phenylethyl alcohol interferes with Gram-negative DNA synthesis, suppressing their growth, while Gram-positive organisms are largely unaffected."},
+      {label:"Application", value:"Isolates Gram-positive organisms (e.g. staphylococci, streptococci) from specimens that also contain Gram-negative bacteria."}
+    ],
+    outcomes: [
+      {label:"Gram-positive organisms", desc:"Grow normally"},
+      {label:"Gram-negative organisms", desc:"Growth suppressed"}
+    ],
+    images: [{ref:"img", id:"lab5_PEA_plate_4organisms_unlabeled.png"}]
+  },
+  {
+    name: "Mannitol Salt Agar (MSA) - media profile", category: "media", lab: "Lab 5", qnum: [15],
+    facts: [
+      {label:"Type", value:"Selective AND differential"},
+      {label:"Selective agent", value:"7.5% NaCl (high salt)"},
+      {label:"Differential system", value:"Mannitol fermentation + phenol red pH indicator"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Isolates salt-tolerant organisms (chiefly Staphylococcus) while suppressing most other bacteria, then differentiates among the survivors by whether they ferment mannitol."},
+      {label:"Basis of the test", value:"7.5% NaCl is high enough to kill or suppress most bacteria; only salt-tolerant genera like Staphylococcus survive. Among those, mannitol fermenters acidify the medium, turning the phenol red indicator from red to yellow; non-fermenters leave it red/pink."},
+      {label:"Application", value:"A quick presumptive screen for Staphylococcus, and for sorting mannitol-positive species (S. aureus, S. saprophyticus - turn the medium yellow) from mannitol-negative S. epidermidis (stays red/pink). See the Pathogen ID section below for the full Staph species breakdown and the follow-up novobiocin test."}
+    ],
+    outcomes: [
+      {label:"Mannitol fermenter (e.g. S. aureus, S. saprophyticus)", desc:"Medium turns yellow around the growth"},
+      {label:"Non-fermenter (e.g. S. epidermidis)", desc:"Medium stays red/pink around the growth"},
+      {label:"Non-salt-tolerant organisms", desc:"No growth"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab5_MSA_EMB_plate_labeled.png"}]
+  },
+  {
+    name: "Blood agar (BAP)", category: "media", lab: "Lab 5", qnum: [15],
+    facts: [
+      {label:"Type", value:"Enriched AND differential - NOT selective"},
+      {label:"Composition", value:"Base agar enriched with blood (e.g. sheep blood)"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Supplies the extra nutrients fastidious organisms (like streptococci) need to grow at all, while also letting you directly observe hemolysis."},
+      {label:"Basis of the test", value:"The blood-rich base feeds fastidious organisms that wouldn't grow on plain nutrient media. Some organisms also secrete hemolysins that lyse the red blood cells in the agar, visibly changing the medium around the colonies - see the Hemolysis entry under Pathogen ID for the alpha/beta/gamma patterns."},
+      {label:"Application", value:"General-purpose enrichment for fastidious organisms, and the standard medium for reading the hemolytic patterns used to identify streptococci and staphylococci."}
+    ],
+    outcomes: [
+      {label:"Non-hemolytic growth", desc:"No change to the medium around colonies (gamma hemolysis)"},
+      {label:"Hemolytic growth", desc:"Visible change around colonies - see Hemolysis under Pathogen ID for alpha vs. beta"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab5_bloodagar_hemolysis_labeled.png"}]
+  },
+
+  // ---------- v16: Antibiotics & Sensitivity (Lab 9, Q32-40) ----------
+  {
+    name: "Kirby-Bauer disk-diffusion test", category: "abx", lab: "Lab 9", qnum: [32,33,34,35,36,37,38,39,40],
+    facts: [
+      {label:"Media used", value:"Mueller-Hinton agar"},
+      {label:"What's measured", value:"Diameter (mm) of the zone of inhibition around each disk"},
+      {label:"Steps in order", value:"(1) Evenly inoculate the Mueller-Hinton plate with the test organism → (2) Aseptically place antibiotic disks on the plate, spaced so zones won't overlap → (3) Incubate → (4) Measure each zone and compare it to a standard interpretive chart"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Directly tests how a specific organism responds to specific antibiotics or other chemical agents, instead of relying only on general rules about its Gram group."},
+      {label:"Basis of the test", value:"Each disk is pre-loaded with a set antibiotic concentration. During incubation the drug diffuses outward from the disk; wherever it reaches an effective concentration, growth is inhibited. A bigger zone means the drug stopped growth farther from the disk - but zone size alone doesn't say Susceptible/Resistant, since different drugs have different potencies and cutoff values."},
+      {label:"Application / reading the result", value:"Measure each zone's diameter and compare it to a standard per-drug interpretive chart to classify the organism as Susceptible (S), Intermediate (I), or Resistant (R) to that specific antibiotic."},
+      {label:"Key terms (Q32)", value:"Bactericidal = kills microbes. Bacteriostatic = only inhibits growth (doesn't kill). Antiseptic = chemical safe on living tissue to lower microbe numbers. Disinfectant = chemical for inanimate objects only. Sterilization = kills/removes all microbial life, including spores. About 70% of natural antibiotics come from the genus Streptomyces."},
+      {label:"Broad- vs. narrow-spectrum (Q34)", value:"Broad-spectrum antibiotics act on a wide range of organisms - e.g. Tetracycline (Gram-positive AND Gram-negative, plus rickettsias/mycoplasmas). Narrow-spectrum antibiotics act on a limited range - e.g. Bacitracin (mainly Gram-positive; the topical ingredient in Neosporin). Polymyxins are a special case that disrupt the Gram-negative outer membrane itself rather than peptidoglycan synthesis."},
+      {label:"Relationship to Gram stain (Q33)", value:"Many antibiotics target peptidoglycan synthesis, so Gram-positive bacteria (thick, exposed peptidoglycan) tend to be more vulnerable; Gram-negative bacteria have an extra outer membrane that blocks many drugs from ever reaching the peptidoglycan, giving them more natural (intrinsic) resistance."},
+      {label:"Most sensitive / most resistant (Q39-40)", value:"Gram-positive bacteria are generally the most antibiotic-sensitive group. The single most resistant form of all is the bacterial endospore (Bacillus/Clostridium) - up to 18x more resistant than a vegetative cell of the same species; Mycobacterium's waxy, mycolic-acid-rich wall also gives it above-average (though lesser) resistance."}
+    ],
+    outcomes: [
+      {label:"Large zone of inhibition", desc:"Organism is more susceptible to that antibiotic at that concentration (confirm against the drug's own interpretive chart)"},
+      {label:"Small/no zone of inhibition", desc:"Organism is more resistant to that antibiotic"},
+      {label:"Reading the result", desc:"Compare the measured diameter to a per-antibiotic chart → Susceptible (S), Intermediate (I), or Resistant (R)"}
+    ],
+    images: [{ref:"img", id:"kirbybauer_place_disks_demo.png"}, {ref:"img", id:"kirbybauer_zone_ruler_measurement.png"}, {ref:"img", id:"kirbybauer_outcome_plate.png"}]
+  },
+
+  // ---------- v16: Pathogen ID (Lab 10, Q41-46) ----------
+  {
+    name: "Hemolysis patterns (blood agar)", category: "pathid", lab: "Lab 10", qnum: [41],
+    facts: [
+      {label:"Medium", value:"Blood agar (BAP)"},
+      {label:"What you're reading", value:"The appearance of the medium immediately around the colonies after incubation"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Red blood cells give fastidious organisms like streptococci the extra nutrients they need to grow, and some of those organisms secrete hemolysins that visibly change the medium around their colonies - a quick first clue to identity."},
+      {label:"Basis of the test", value:"Beta-hemolytic organisms secrete hemolysins (e.g. streptolysin O, an oxygen-labile antigenic enzyme, and streptolysin S, a nonantigenic oxygen-stable one) that completely lyse red blood cells, clearing the medium. Alpha-hemolytic organisms only partially degrade red cells, reducing hemoglobin to greenish methemoglobin. Gamma-hemolytic organisms don't lyse red cells at all, so the medium looks unchanged."},
+      {label:"Application", value:"A first screen for streptococcal and staphylococcal pathogens. Beta-hemolytic strep still need a follow-up Bacitracin disk test to tell Group A (S. pyogenes) from other beta-hemolytic groups, since more than one organism can share the same hemolysis pattern."}
+    ],
+    outcomes: [
+      {label:"Gamma hemolysis", desc:"No lysis - no change in the medium around the colonies (non-hemolytic)"},
+      {label:"Alpha hemolysis", desc:"Incomplete lysis - greenish halo from hemoglobin reduced to methemoglobin"},
+      {label:"Beta hemolysis", desc:"Complete lysis - clear zone where red cells and hemoglobin are fully destroyed"}
+    ],
+    images: [{ref:"img", id:"lab10_hemolysis_alpha.png"}, {ref:"img", id:"lab10_hemolysis_beta_CAUTION_specimen_label_visible.png"}, {ref:"img", id:"lab10_hemolysis_gamma.png"}]
+  },
+  {
+    name: "Bacitracin disk test", category: "pathid", lab: "Lab 10", qnum: [41],
+    facts: [
+      {label:"Format", value:"Antibiotic disk-diffusion, like Kirby-Bauer, but used specifically for identification"},
+      {label:"Setup", value:"Blood agar plate bisected in half, a bacitracin disk placed on each half"}
+    ],
+    sections: [
+      {label:"Rationale", value:"More than one beta-hemolytic streptococcus looks identical on blood agar, so a follow-up test is needed to tell them apart."},
+      {label:"Basis of the test", value:"Group A Streptococcus (S. pyogenes) is uniquely sensitive to low-dose bacitracin, while other beta-hemolytic strep (e.g. Group B S. agalactiae) are resistant to it."},
+      {label:"Application", value:"Distinguishes Group A Strep (S. pyogenes - sensitive, shows a zone of inhibition) from other beta-hemolytic streptococci like Group B S. agalactiae (resistant, no zone)."}
+    ],
+    outcomes: [
+      {label:"Sensitive (zone of inhibition)", desc:"S. pyogenes (Group A Strep)"},
+      {label:"Resistant (no zone)", desc:"Other beta-hemolytic strep, e.g. S. agalactiae (Group B)"}
+    ],
+    images: []
+  },
+  {
+    name: "Bile esculin test", category: "pathid", lab: "Lab 10", qnum: [42],
+    facts: [
+      {label:"Medium", value:"Bile esculin agar"},
+      {label:"Type", value:"Selective AND differential"}
+    ],
+    sections: [
+      {label:"Rationale", value:"Identifies enteric/Group D streptococci (including Enterococcus) and tells them apart from non-enteric streptococci that look similar on blood agar."},
+      {label:"Basis of the test", value:"Bile inhibits most Gram-positive organisms other than the enteric/Group D strep - the selective component. Organisms that can hydrolyze esculin produce a compound that reacts with iron in the medium, turning it dark brown/black - the differential component."},
+      {label:"Application", value:"Confirms Group D streptococci/Enterococcus, often run alongside the 6.5% NaCl broth test."}
+    ],
+    outcomes: [
+      {label:"Positive", desc:"Medium turns dark brown/black"},
+      {label:"Negative", desc:"Medium stays close to its original amber/orange color"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab10_bileesculin_test_control_labeled.png"}]
+  },
+  {
+    name: "6.5% Sodium chloride broth", category: "pathid", lab: "Lab 10", qnum: [42],
+    facts: [
+      {label:"Medium", value:"Broth with 6.5% NaCl (high salt)"},
+      {label:"Type", value:"Selective medium"}
+    ],
+    sections: [
+      {label:"Rationale", value:"A second, independent way (alongside bile esculin) to confirm Group D streptococci/Enterococcus, which tolerate a salt level that kills most other streptococci."},
+      {label:"Basis of the test", value:"Enterococcus/Group D strep can grow in 6.5% NaCl, producing visible turbidity/cloudiness and sediment in the broth. Most other streptococci are killed/lysed at that salt concentration and the broth stays clear (limpid)."},
+      {label:"Application", value:"Confirms Group D strep/Enterococcus; a positive result here plus a positive bile esculin result together are strong evidence for that group."}
+    ],
+    outcomes: [
+      {label:"Positive", desc:"Broth turns turbid/cloudy with visible sediment (growth)"},
+      {label:"Negative", desc:"Broth stays clear/limpid - no growth"}
+    ],
+    images: []
+  },
+  {
+    name: "MSA for Staphylococcus species ID", category: "pathid", lab: "Lab 10", qnum: [43],
+    facts: [
+      {label:"Medium", value:"Mannitol Salt Agar (MSA) - see the Media section above for the general selective/differential mechanism"},
+      {label:"Species typically compared", value:"S. aureus, S. epidermidis, S. saprophyticus"}
+    ],
+    sections: [
+      {label:"Rationale", value:"MSA's mannitol-fermentation readout is used in Lab 10 to presumptively sort Staphylococcus isolates by species."},
+      {label:"Basis of the test", value:"S. aureus and S. saprophyticus both ferment mannitol, acidifying the medium and turning the phenol red indicator yellow. S. epidermidis cannot ferment mannitol, so the medium stays red/pink around its growth."},
+      {label:"Application", value:"A fast presumptive screen: yellow growth = S. aureus or S. saprophyticus (mannitol-positive); red/pink growth = S. epidermidis (mannitol-negative). Since S. aureus and S. saprophyticus look the same here, telling them apart needs a further test (coagulase and/or novobiocin)."}
+    ],
+    outcomes: [
+      {label:"Yellow (mannitol-positive)", desc:"S. aureus or S. saprophyticus"},
+      {label:"Red/pink (mannitol-negative)", desc:"S. epidermidis"}
+    ],
+    images: [{ref:"study", id:"STUDYMODE_lab5_3sector_staph_plate_labeled.png"}]
+  },
+  {
+    name: "Novobiocin disk test", category: "pathid", lab: "Lab 10", qnum: [43],
+    facts: [
+      {label:"Format", value:"Antibiotic disk-diffusion on TSA (tryptic soy agar)"},
+      {label:"Distinguishes", value:"S. epidermidis vs. S. saprophyticus - the two coagulase-negative Staph species"}
+    ],
+    sections: [
+      {label:"Rationale", value:"S. epidermidis and S. saprophyticus are both mannitol-negative and coagulase-negative, so they can look alike on earlier tests - a disk-diffusion test against novobiocin is used to split them."},
+      {label:"Basis of the test", value:"S. epidermidis is novobiocin-sensitive (shows a zone of inhibition); S. saprophyticus is novobiocin-resistant (no zone). (Double-check this direction against your own Lab 10 slide/result if it comes up - it's the standard textbook interpretation, not word-for-word re-confirmed in the course slides retrieved.)"},
+      {label:"Application", value:"The final step for telling S. epidermidis apart from S. saprophyticus (a notable cause of UTIs in young, sexually active women) once both have already tested coagulase-negative and mannitol-negative on MSA."}
+    ],
+    outcomes: [
+      {label:"Zone of inhibition (sensitive)", desc:"S. epidermidis"},
+      {label:"No zone (resistant)", desc:"S. saprophyticus"}
+    ],
+    images: []
+  },
+  {
+    name: "Coagulase test", category: "pathid", lab: "Lab 10", qnum: [44],
+    facts: [
+      {label:"Reagent", value:"Reconstituted rabbit plasma (coagulase reagent)"},
+      {label:"Procedure", value:"Inoculate rabbit plasma with a single colony, incubate overnight at 37°C, observe for clot formation"}
+    ],
+    sections: [
+      {label:"Rationale", value:"The single most important test for identifying S. aureus and separating it from the far less pathogenic coagulase-negative staphylococci."},
+      {label:"Basis of the test", value:"Coagulase converts fibrinogen in the plasma into fibrin, forming a visible clot - mimicking the normal blood-clotting cascade (vessel contraction → platelet activation → fibrinogen-to-fibrin conversion) but triggered directly by the bacterial enzyme."},
+      {label:"Application", value:"Positive identifies S. aureus; negative points to a coagulase-negative species like S. epidermidis or S. saprophyticus (which then need MSA/novobiocin to pin down further)."}
+    ],
+    outcomes: [
+      {label:"Positive", desc:"Visible clot forms in the plasma - S. aureus"},
+      {label:"Negative", desc:"No clot - coagulase-negative Staph (e.g. S. epidermidis, S. saprophyticus)"}
+    ],
+    images: [{ref:"img", id:"lab10_coagulase_test_tubes.png"}]
+  },
+  {
+    name: "DNase test", category: "pathid", lab: "Lab 10", qnum: [45],
+    facts: [
+      {label:"Medium", value:"DNase agar"},
+      {label:"Reagent", value:"Toluidine blue dye (flooded on after incubation)"}
+    ],
+    sections: [
+      {label:"Rationale", value:"A second, independent confirmatory test for S. aureus, often run alongside the coagulase test."},
+      {label:"Basis of the test", value:"DNase-positive organisms secrete an exoenzyme that hydrolyzes the DNA built into the agar. Toluidine blue dye reacts differently with degraded DNA fragments than with intact DNA, turning pink/magenta specifically where hydrolysis happened; the rest of the plate stays its background blue."},
+      {label:"Application", value:"Confirms S. aureus (DNase-positive); coagulase-negative staph stay negative here too."}
+    ],
+    outcomes: [
+      {label:"Positive", desc:"Pink/magenta halo around the colonies after toluidine blue is added - S. aureus"},
+      {label:"Negative", desc:"No halo - background stays blue"}
+    ],
+    images: [{ref:"img", id:"lab10_DNAse_toluidine_blue_plate.png"}]
+  },
+  {
+    name: "Optochin test", category: "pathid", lab: "Lab 10", qnum: [46],
+    facts: [
+      {label:"Format", value:"Antibiotic (optochin) disk-diffusion"},
+      {label:"Distinguishes", value:"S. pneumoniae vs. viridans streptococci (e.g. S. mitis)"}
+    ],
+    sections: [
+      {label:"Rationale", value:"S. pneumoniae is alpha-hemolytic, just like several other viridans streptococci, so hemolysis pattern alone can't identify it - a specific disk test is needed."},
+      {label:"Basis of the test", value:"S. pneumoniae is uniquely susceptible to optochin; other viridans strep such as S. mitis are resistant to it."},
+      {label:"Application", value:"Confirms S. pneumoniae specifically, splitting it from otherwise-similar alpha-hemolytic viridans strep."}
+    ],
+    outcomes: [
+      {label:"Susceptible (zone of inhibition)", desc:"S. pneumoniae"},
+      {label:"Resistant (no zone)", desc:"Viridans strep, e.g. S. mitis"}
+    ],
+    images: []
+  }
+];
+function resolveTestImage(ref){
+  const pool = ref.ref==="img" ? DATA.blindId : DATA.studyOnly;
+  const it = pool.find(x=>x.id===ref.id);
+  if (!it) return null;
+  return {img: it.img, caption: it.answer || it.title || ref.id};
+}
+// v16: generic accessors so the 13 original (legacy-shape) Lab 6/7 entries and the 15 new
+// (facts/sections-shape) Media/Antibiotics/Pathogen-ID entries render through the same code,
+// without having to rewrite the original entries' data.
+function testCategory(t){ return t.category || "biochem"; }
+function testFacts(t){
+  if (t.facts) return t.facts;
+  const f = [];
+  if (t.substrate) f.push({label:"Substrate", value:t.substrate});
+  if (t.media) f.push({label:"Media", value:t.media});
+  if (t.reagents) f.push({label:"Reagents", value:t.reagents});
+  return f;
+}
+function testSections(t){
+  if (t.sections) return t.sections;
+  const s = [];
+  if (t.rationale) s.push({label:"Rationale", value:t.rationale});
+  if (t.basis) s.push({label:"Basis of the test", value:t.basis});
+  if (t.application) s.push({label:"Application", value:t.application});
+  return s;
+}
+let testsQuizMode = false;
+let testsRevealed = new Set(); // field keys revealed so far this quiz session - see fieldKey()
+function fieldKey(t, kind, label){ return `${t.name}::${kind}${label?("::"+label):""}`; }
+function testOutcomesHtml(t){
+  return `<div class="test-outcomes">${t.outcomes.map(o=>
+    `<div class="test-outcome-row"><b>${o.label}:</b> ${o.desc}</div>`
+  ).join("")}</div>`;
+}
+function testDetailHtml(t){
+  const facts = testFacts(t), sections = testSections(t);
+  return `${facts.length ? `<div class="test-fact-grid">${facts.map(f=>`<div><b>${f.label}:</b> ${f.value}</div>`).join("")}</div>` : ""}
+    ${sections.map(s=>`<div class="test-section"><b>${s.label}</b> &mdash; ${s.value}</div>`).join("")}
+    ${t.outcomes && t.outcomes.length ? `<div class="test-section"><b>Possible outcomes</b>${testOutcomesHtml(t)}</div>` : ""}`;
+}
+// v16: granular quiz rendering - the test's NAME is its own hidden prompt (not shown up front
+// like in v15), and every fact/section/the outcomes list each get their own "Reveal" prompt
+// instead of one all-or-nothing button, so you can test yourself piece by piece.
+function testQuizHtml(t){
+  const facts = testFacts(t), sections = testSections(t);
+  const nameKey = fieldKey(t, "name");
+  let html = testsRevealed.has(nameKey)
+    ? `<div class="stage-title" style="margin-top:4px;">${t.name}</div>`
+    : `<button class="ghost" data-reveal-field="${nameKey}">\u{1F50D} What test is this?</button>`;
+  facts.forEach(f=>{
+    const k = fieldKey(t, "fact", f.label);
+    html += testsRevealed.has(k)
+      ? `<div class="test-fact-grid"><div><b>${f.label}:</b> ${f.value}</div></div>`
+      : `<button class="ghost" data-reveal-field="${k}">\u{1F50D} ${f.label}?</button>`;
+  });
+  sections.forEach(s=>{
+    const k = fieldKey(t, "section", s.label);
+    html += testsRevealed.has(k)
+      ? `<div class="test-section"><b>${s.label}</b> &mdash; ${s.value}</div>`
+      : `<button class="ghost" data-reveal-field="${k}">\u{1F50D} ${s.label}?</button>`;
+  });
+  if (t.outcomes && t.outcomes.length){
+    const k = fieldKey(t, "outcomes");
+    html += testsRevealed.has(k)
+      ? `<div class="test-section"><b>Possible outcomes</b>${testOutcomesHtml(t)}</div>`
+      : `<button class="ghost" data-reveal-field="${k}">\u{1F50D} Possible outcomes?</button>`;
+  }
+  return html;
+}
+const TESTS_GROUP_LABEL = {media:"Media (Lab 5)", biochem:"Tests (Lab 6 & 7)", abx:"Antibiotics & Sensitivity (Lab 9)", pathid:"Pathogen ID (Lab 10)"};
+const TESTS_GROUP_ORDER = ["media","biochem","abx","pathid"];
+function renderTestsTable(root){
+  const intro = document.createElement("div"); intro.className="card";
+  intro.innerHTML = `<div class="stage-title">Full Reference Table &mdash; every test, medium &amp; ID procedure</div>
+    <div class="meta-row">Media (Lab 5), metabolic tests (Lab 6/7), antibiotics &amp; Kirby-Bauer (Lab 9), and pathogen ID (Lab 10) &mdash; all ${TESTS_TABLE.length} in one place. Tap any image to see it full-size.</div>
+    <button class="action" id="toggleQuizMode" style="margin-top:6px; background:${testsQuizMode?'var(--amber)':'var(--accent2)'};">${testsQuizMode ? '\u{1F440} Show everything' : '\u{1F9E0} Quiz me on this table'}</button>
+    ${testsQuizMode ? `<div class="meta-row" style="margin-top:8px;">Each card shows only its image(s) at first - the test's name is hidden too. Tap each &#128269; prompt one at a time (what test is this? substrate? rationale? outcomes?...) to test yourself piece by piece.</div>` : ""}`;
+  root.appendChild(intro);
+  intro.querySelector("#toggleQuizMode").onclick = ()=>{
+    testsQuizMode = !testsQuizMode;
+    if (testsQuizMode) testsRevealed = new Set(); // fresh quiz run, every field hidden again
+    render();
+  };
+
+  TESTS_GROUP_ORDER.forEach(cat=>{
+    const entries = TESTS_TABLE.filter(t=>testCategory(t)===cat);
+    if (!entries.length) return;
+    const groupHeader = document.createElement("div");
+    groupHeader.className = "tests-group-header";
+    groupHeader.textContent = TESTS_GROUP_LABEL[cat];
+    root.appendChild(groupHeader);
+    let lastLab = null;
+    entries.forEach(t=>{
+      if (t.lab !== lastLab){
+        const labDivider = document.createElement("div");
+        labDivider.className = "tests-lab-divider";
+        labDivider.textContent = t.lab;
+        root.appendChild(labDivider);
+        lastLab = t.lab;
+      }
+      const card = document.createElement("div"); card.className="card test-card";
+      const pics = (t.images||[]).map(resolveTestImage).filter(Boolean);
+      const picsHtml = pics.length ? `<div class="image-gallery-grid" style="margin:10px 0;">${
+        pics.map(p=>`<figure><img src="${p.img}" data-caption="${p.caption}"><figcaption>${p.caption}</figcaption></figure>`).join("")
+      }</div>` : `<div class="test-no-image">No photo in the app's image set for this one.</div>`;
+      card.innerHTML = `${qnumTagsHtml(t.qnum)}
+        ${testsQuizMode ? picsHtml : `<div class="stage-title" style="margin-top:4px;">${t.name}</div>${picsHtml}`}
+        ${testsQuizMode ? testQuizHtml(t) : testDetailHtml(t)}`;
+      root.appendChild(card);
+      wireGalleryClicks(card);
+      card.querySelectorAll("[data-reveal-field]").forEach(btn=>{
+        btn.onclick = ()=>{ testsRevealed.add(btn.dataset.revealField); render(); };
+      });
+    });
+  });
+}
 function categoryContent(category){
   const imgs = DATA.blindId.filter(it=>LAB_TO_CATEGORY[labKey(it.lab)]===category);
   const fbs = DATA.fillBlank.map((q,i)=>({...q, idx:i})).filter(q=>LAB_TO_CATEGORY[labKey(q.lab)]===category);
@@ -1246,13 +1892,30 @@ function renderLabPractice(root){
 // Mixed picture-ID + fill-in-blank pool, filtered by category instead of by lab.
 // Same pattern as Lab Practice: Submit, then an explicit Next button (no auto-advance).
 let categoryPracticeCurrent = {};
+// v16: the full reference table is now the Tests tab's DEFAULT view (was a toggle you had to
+// click into in v15) - "Switch to practice quiz" is the secondary path into the old Lab 6/7
+// picture-ID/fill-in-blank flow instead.
+let testsTableView = true;
 function renderCategoryPractice(root, category){
   const c = categoryContent(category);
+  if (category==="biochem" && testsTableView){
+    const header = document.createElement("div"); header.className="card";
+    header.innerHTML = `<div class="stage-title">${CATEGORY_LABEL[category]}</div>
+      <div class="meta-row">${CATEGORY_DESC[category]}</div>
+      <button class="ghost" id="toggleTestsTable" style="margin-top:6px;">\u{1F3AF} Switch to practice quiz (Lab 6/7 picture-ID / fill-in-blank)</button>`;
+    root.appendChild(header);
+    header.querySelector("#toggleTestsTable").onclick = ()=>{ testsTableView = false; render(); };
+    renderTestsTable(root);
+    return;
+  }
   const header = document.createElement("div"); header.className="card";
   header.innerHTML = `<div class="stage-title">${CATEGORY_LABEL[category]}</div>
     <div class="meta-row">${CATEGORY_DESC[category]}</div>
-    <div class="meta-row">${c.imgs.length} picture-ID &middot; ${c.fbs.length} fill-in-blank</div>`;
+    <div class="meta-row">${c.imgs.length} picture-ID &middot; ${c.fbs.length} fill-in-blank</div>
+    ${category==="biochem" ? `<button class="ghost" id="toggleTestsTable" style="margin-top:6px;">\u{1F4CB} Back to full reference table</button>` : ""}`;
   root.appendChild(header);
+  const toggleTableBtn = header.querySelector("#toggleTestsTable");
+  if (toggleTableBtn) toggleTableBtn.onclick = ()=>{ testsTableView = true; render(); };
 
   const fullPool = [...c.imgs.map(it=>({type:"img",it})), ...c.fbs.map(q=>({type:"fb",it:q}))];
   const idFn = p=>p.type==="img"?p.it.id:"fb_"+p.it.idx;
@@ -1332,7 +1995,22 @@ function itemsForQnum(n){
   const fbs = DATA.fillBlank.map((q,i)=>({...q, idx:i})).filter(q=>(q.qnum||[]).includes(n));
   const msPoints = DATA.microscope.labels.map((l,i)=>({...l, idx:i})).filter(l=>(l.qnum||[]).includes(n));
   const seqs = (DATA.sequences||[]).filter(it=>(it.qnum||[]).includes(n));
-  return {imgs, fbs, msPoints, seqs};
+  const study = DATA.studyOnly.filter(it=>(it.qnum||[]).includes(n));
+  const oiPoints = (DATA.oilImmersion.labels||[]).map((l,i)=>({...l, idx:i})).filter(l=>(l.qnum||[]).includes(n));
+  return {imgs, fbs, msPoints, seqs, study, oiPoints};
+}
+// Every image relevant to a Study Guide question, for showing alongside its answer: quiz
+// photos, reference-only images, and the microscope/oil-immersion diagrams (once each, if any
+// of their labeled points are tagged to this question) - not the quiz questions themselves,
+// just the pictures, so the revealed answer is visually complete on its own.
+function imagesForQnum(n){
+  const items = itemsForQnum(n);
+  const pics = [];
+  items.imgs.forEach(it=>pics.push({img: it.img, caption: it.answer}));
+  items.study.forEach(it=>pics.push({img: it.img, caption: it.title + " (reference)"}));
+  if (items.msPoints.length) pics.push({img: DATA.microscope.img, caption: "Microscope diagram"});
+  if (items.oiPoints.length) pics.push({img: DATA.oilImmersion.img, caption: "Oil-immersion diagram"});
+  return pics;
 }
 function renderStudyGuide(root){
   const header = document.createElement("div"); header.className="card";
@@ -1493,14 +2171,20 @@ function renderQnumPractice(root){
 
   const header = document.createElement("div"); header.className="card sg-question-card";
   const ans = (DATA.studyGuideAnswers||{})[n];
+  const qPics = imagesForQnum(n);
+  const picsHtml = qPics.length ? `<div class="image-gallery-grid" style="margin-top:10px;">${
+    qPics.map(p=>`<figure><img src="${p.img}" data-caption="${p.caption}"><figcaption>${p.caption}</figcaption></figure>`).join("")
+  }</div>` : "";
   header.innerHTML = `<span class="qnum-tag">Q${n}</span><div class="meta-row" style="margin-top:6px; margin-bottom:2px;">Segal's Study Guide question (for reference - not what you're answering below):</div><div class="stage-title">${DATA.studyGuideQuestions[n]}</div>` +
     (ans ? `<div style="margin-top:10px;"><button class="ghost" id="toggleAnswerBtn">Show the Study Guide answer</button></div>
       <div id="answerBox" class="answer-box" style="display:none;">
         <div>${(ans.answer||"").replace(/\n/g,"<br>")}</div>
         ${ans.caveat ? `<div style="margin-top:6px; font-size:12px; color:var(--ink-soft);">&#9888; ${ans.caveat}</div>` : ""}
         ${ans.sources && ans.sources.length ? `<div style="margin-top:6px; font-size:11px; color:var(--ink-soft);">Source: ${ans.sources.join(", ")}</div>` : ""}
+        ${picsHtml}
       </div>` : "");
   root.appendChild(header);
+  wireGalleryClicks(header);
   if (ans){
     const toggleBtn = header.querySelector("#toggleAnswerBtn");
     const answerBox = header.querySelector("#answerBox");
