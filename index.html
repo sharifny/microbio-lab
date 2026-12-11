@@ -446,6 +446,19 @@
     - Entries with no matching image already in the app's asset set (Bacitracin disk test, 6.5%
       NaCl broth, Novobiocin disk test, Optochin test) say so plainly instead of showing nothing.
 -->
+<!--
+  v17 (2026-12-11): Fixed a leak in v16's quiz mode - the test's name was still showing up
+  underneath its image (every photo's caption/figcaption is just the test's own name) even
+  though the "what test is this?" prompt itself was hidden as intended.
+    - While the name hasn't been revealed yet, every image's caption (and the lightbox caption)
+      is swapped for a generic "Image 1" / "Image 2" placeholder instead of the real caption.
+    - Also closed a second leak: several tests' own rationale/basis/application text naturally
+      mentions the test by name (e.g. Catalase's basis starts "Catalase-positive organisms...").
+      Those fields are still revealable independently of the name (that's the point of granular
+      per-field prompts), but while the name is still hidden, any occurrence of the test's name
+      (or its "core" form before a parenthetical/dash suffix) inside an already-revealed field's
+      text is blacked out instead of printed. Revealing the name itself un-blacks everything.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1558,9 +1571,10 @@ function testSections(t){
 let testsQuizMode = false;
 let testsRevealed = new Set(); // field keys revealed so far this quiz session - see fieldKey()
 function fieldKey(t, kind, label){ return `${t.name}::${kind}${label?("::"+label):""}`; }
-function testOutcomesHtml(t){
+function testOutcomesHtml(t, redactFn){
+  const f = redactFn || (x=>x);
   return `<div class="test-outcomes">${t.outcomes.map(o=>
-    `<div class="test-outcome-row"><b>${o.label}:</b> ${o.desc}</div>`
+    `<div class="test-outcome-row"><b>${f(o.label)}:</b> ${f(o.desc)}</div>`
   ).join("")}</div>`;
 }
 function testDetailHtml(t){
@@ -1569,31 +1583,53 @@ function testDetailHtml(t){
     ${sections.map(s=>`<div class="test-section"><b>${s.label}</b> &mdash; ${s.value}</div>`).join("")}
     ${t.outcomes && t.outcomes.length ? `<div class="test-section"><b>Possible outcomes</b>${testOutcomesHtml(t)}</div>` : ""}`;
 }
+// v16.1: while the test's NAME hasn't been revealed yet in quiz mode, the name itself (and its
+// "core" form before any " (" / " - " suffix, e.g. "Mannitol Salt Agar" out of "Mannitol Salt
+// Agar (MSA) - media profile") is blacked out anywhere it would otherwise show through - in an
+// image's caption, or inside another already-revealed field's own text (several rationale/basis/
+// application fields naturally say the test's own name).
+function nameVariants(t){
+  const variants = new Set([t.name]);
+  const core = t.name.split(/\s*[-(]/)[0].trim();
+  if (core) variants.add(core);
+  return [...variants].filter(Boolean);
+}
+function redactName(text, variants){
+  let out = text;
+  variants.forEach(v=>{
+    const esc = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp("\\b"+esc+"\\b", "gi"), "██████");
+  });
+  return out;
+}
 // v16: granular quiz rendering - the test's NAME is its own hidden prompt (not shown up front
 // like in v15), and every fact/section/the outcomes list each get their own "Reveal" prompt
 // instead of one all-or-nothing button, so you can test yourself piece by piece.
 function testQuizHtml(t){
   const facts = testFacts(t), sections = testSections(t);
   const nameKey = fieldKey(t, "name");
-  let html = testsRevealed.has(nameKey)
+  const nameRevealed = testsRevealed.has(nameKey);
+  const variants = nameVariants(t);
+  const mask = (txt)=> nameRevealed ? txt : redactName(txt, variants);
+  let html = nameRevealed
     ? `<div class="stage-title" style="margin-top:4px;">${t.name}</div>`
     : `<button class="ghost" data-reveal-field="${nameKey}">\u{1F50D} What test is this?</button>`;
   facts.forEach(f=>{
     const k = fieldKey(t, "fact", f.label);
     html += testsRevealed.has(k)
-      ? `<div class="test-fact-grid"><div><b>${f.label}:</b> ${f.value}</div></div>`
+      ? `<div class="test-fact-grid"><div><b>${f.label}:</b> ${mask(f.value)}</div></div>`
       : `<button class="ghost" data-reveal-field="${k}">\u{1F50D} ${f.label}?</button>`;
   });
   sections.forEach(s=>{
     const k = fieldKey(t, "section", s.label);
     html += testsRevealed.has(k)
-      ? `<div class="test-section"><b>${s.label}</b> &mdash; ${s.value}</div>`
+      ? `<div class="test-section"><b>${s.label}</b> &mdash; ${mask(s.value)}</div>`
       : `<button class="ghost" data-reveal-field="${k}">\u{1F50D} ${s.label}?</button>`;
   });
   if (t.outcomes && t.outcomes.length){
     const k = fieldKey(t, "outcomes");
     html += testsRevealed.has(k)
-      ? `<div class="test-section"><b>Possible outcomes</b>${testOutcomesHtml(t)}</div>`
+      ? `<div class="test-section"><b>Possible outcomes</b>${testOutcomesHtml(t, mask)}</div>`
       : `<button class="ghost" data-reveal-field="${k}">\u{1F50D} Possible outcomes?</button>`;
   }
   return html;
@@ -1631,8 +1667,16 @@ function renderTestsTable(root){
       }
       const card = document.createElement("div"); card.className="card test-card";
       const pics = (t.images||[]).map(resolveTestImage).filter(Boolean);
+      // v16.1: a photo's own caption/figcaption is normally just the test's name (blindId's
+      // "answer" field, or studyOnly's "title") - that's correct outside quiz mode, but it was
+      // leaking the answer right under the image in quiz mode. While the name hasn't been
+      // revealed yet, swap every caption for a generic "Image N" placeholder instead.
+      const nameHidden = testsQuizMode && !testsRevealed.has(fieldKey(t, "name"));
       const picsHtml = pics.length ? `<div class="image-gallery-grid" style="margin:10px 0;">${
-        pics.map(p=>`<figure><img src="${p.img}" data-caption="${p.caption}"><figcaption>${p.caption}</figcaption></figure>`).join("")
+        pics.map((p,i)=>{
+          const cap = nameHidden ? `Image ${i+1}` : p.caption;
+          return `<figure><img src="${p.img}" data-caption="${cap}"><figcaption>${cap}</figcaption></figure>`;
+        }).join("")
       }</div>` : `<div class="test-no-image">No photo in the app's image set for this one.</div>`;
       card.innerHTML = `${qnumTagsHtml(t.qnum)}
         ${testsQuizMode ? picsHtml : `<div class="stage-title" style="margin-top:4px;">${t.name}</div>${picsHtml}`}
