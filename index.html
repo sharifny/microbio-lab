@@ -299,6 +299,49 @@
       as the current one, so a 37-image pool could still resurface the same handful of photos
       several times before you'd seen the rest.
 -->
+<!--
+  v12 (2026-12-11, 1 day out): Nav cleanup + exam-mode auto-flagging, per Sharif's review of
+  the tab structure.
+    - REMOVED the Media, Antibiotics, and Pathogen ID nav tabs. Each was an exact data-
+      duplicate of a single Lab's own "Practice by Lab" card on Home (media = Lab 5 only,
+      antibiotics = Lab 9 only, pathogen ID = Lab 10 only - same items, same reference images,
+      same mastery tracking, just reached through a second button). Nothing is lost: all of
+      that content is still fully reachable from Home, with equal or better context (per-lab
+      progress %, thumbnails, item counts) than the category tab gave. The "Tests" tab stays,
+      since it's the one category that adds real value - it merges Lab 6 + Lab 7 (35% of the
+      entire 46-question Study Guide between them) into one mixed practice pool instead of
+      making you pick a lab first. The underlying category-practice code/mappings for the
+      removed tabs are left in place but unreachable (no nav button sets those modes anymore)
+      - cheap to resurrect later if ever wanted, zero runtime cost sitting idle.
+    - Fixed the "section cleared -> move on to next category" button inside Tests practice:
+      it used to cycle through all 4 categories (now-dead code path would've offered "Move on
+      to Antibiotics" with no tab to land on). Since Tests is the only category tab left, it
+      now always offers "Move on to Home" instead.
+    - REORDERED the nav: Home, Study Guide, Tests, Exam, Images, Progress (was Home, Media,
+      Tests, Antibiotics, Pathogen ID, Study Guide, Exam, Images, Progress) - Study Guide
+      moves to the second slot, right after Home, reflecting that it's the single most
+      authoritative place to study (Segal's own 46 numbered questions).
+    - Images tab now gets its own highlight color (blue, matching the existing --accent2 used
+      elsewhere in the UI) via a new .info-tab class, distinct from Study Guide's amber
+      .priority-tab - so the two most important tabs are each visually flagged, without
+      diluting the signal by coloring every tab.
+    - Exam mode previously had NO flag button at all - the only practice screen in the app
+      missing one. Added the same flag row every other screen has, AND wired it to
+      auto-flag automatically: get a question wrong in Exam mode and it's added to your
+      flagged-for-review list right away (via a new setFlag() helper, not the existing
+      toggleFlag(), so this can only ever turn a flag ON - it can't accidentally unflag
+      something you'd already flagged). Getting a question right does NOT auto-unflag it -
+      unflagging stays a manual, deliberate action everywhere in the app, same as before;
+      the separate streak/retirement system already handles "you've got this one down," so
+      flags stay a pure user-controlled override.
+    - Exam Summary screen now lists exactly which questions you missed this session (now
+      flagged for review) right there, instead of only being visible later by digging into
+      the Progress tab - so right after finishing a practice exam you get an immediate,
+      actionable "here's what to go study" list.
+    - Home's bottom stat row (raw picture-ID/fill-blank counts, no action attached) replaced
+      with a direct "Open Study Guide ->" shortcut button, now that Study Guide needs one
+      fewer tap to reach from the nav reorder above.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -325,6 +368,8 @@ nav.tabs button { padding:7px 14px; border-radius:20px; border:1px solid var(--b
 nav.tabs button.active { background:var(--accent); color:white; border-color:var(--accent); }
 nav.tabs button.priority-tab { border-color:var(--amber); color:var(--amber); font-weight:700; box-shadow:0 0 0 1px var(--amber) inset; }
 nav.tabs button.priority-tab.active { background:var(--amber); color:white; border-color:var(--amber); box-shadow:none; }
+nav.tabs button.info-tab { border-color:var(--accent2); color:var(--accent2); font-weight:700; box-shadow:0 0 0 1px var(--accent2) inset; }
+nav.tabs button.info-tab.active { background:var(--accent2); color:white; border-color:var(--accent2); box-shadow:none; }
 main { padding:18px; max-width:900px; margin:0 auto; }
 .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
 .stage-title { font-weight:700; font-size:16px; margin-bottom:8px; }
@@ -426,13 +471,10 @@ textarea.note-input { width:100%; padding:8px; border-radius:8px; border:1px sol
 </header>
 <nav class="tabs" id="tabs">
   <button data-mode="home">Home</button>
-  <button data-mode="media">Media</button>
-  <button data-mode="biochem">Tests</button>
-  <button data-mode="abx">Antibiotics</button>
-  <button data-mode="pathid">Pathogen ID</button>
   <button data-mode="studyguide" class="priority-tab">&#9733; Study Guide</button>
+  <button data-mode="biochem">Tests</button>
   <button data-mode="exam">Exam</button>
-  <button data-mode="images">Images</button>
+  <button data-mode="images" class="info-tab">Images</button>
   <button data-mode="progress">Progress</button>
 </nav>
 <main id="appRoot"></main>
@@ -501,6 +543,13 @@ function toggleFlag(id) {
   saveMastery();
   return mastery[id].flagged;
 }
+// Sets (not toggles) a flag - used for auto-flagging wrong Exam-mode answers, where we only
+// ever want to turn a flag ON and must never risk flipping an already-flagged item back off.
+function setFlag(id, flagged) {
+  if (!mastery[id]) mastery[id] = {shown:0, correct:0, streak:0, lastSeen:0, lastConfident:null, flagged:false};
+  mastery[id].flagged = flagged;
+  saveMastery();
+}
 function flagButtonHtml(id) {
   const active = isFlagged(id);
   return `<button type="button" class="flag-btn${active?' active':''}" data-flag-id="${id}" title="${active?'Flagged – click to unflag':'Flag this for extra review'}">${active?'⚑ Flagged':'⚐ Flag'}</button>`;
@@ -517,6 +566,17 @@ function wireFlagButtons(container) {
       btn.innerHTML = active?'⚑ Flagged':'⚐ Flag';
     };
   });
+}
+// Re-renders one flag button to match current state, without rebuilding the whole card -
+// used right after an auto-flag so the button the user can already see updates in place.
+function refreshFlagButton(container, id) {
+  if (!container || !container.querySelector) return;
+  const btn = container.querySelector(`[data-flag-id="${id}"]`);
+  if (!btn) return;
+  const active = isFlagged(id);
+  btn.className = "flag-btn" + (active?" active":"");
+  btn.title = active?"Flagged – click to unflag":"Flag this for extra review";
+  btn.innerHTML = active?'⚑ Flagged':'⚐ Flag';
 }
 // Retired = you've already nailed it (2-in-a-row the old way, OR got it right while
 // confident just once - no need to keep grinding something you already know cold).
@@ -929,14 +989,18 @@ function renderHome(root){
   labCard.appendChild(grid);
   root.appendChild(labCard);
 
-  // ---- secondary stats, lower priority ----
-  const statCard = document.createElement("div"); statCard.className="card";
-  statCard.innerHTML = `<div class="stat-grid">
-      <div class="stat"><b>${pct}%</b><span>exam-ready</span></div>
-      <div class="stat"><b>${DATA.blindId.length}</b><span>picture-ID photos</span></div>
-      <div class="stat"><b>${DATA.fillBlank.length}</b><span>fill-in-blank Qs</span></div>
-    </div>`;
-  root.appendChild(statCard);
+  // ---- Study Guide shortcut (replaces the old raw-counts stat row - a direct jump to
+  // the single most authoritative place to study is more useful than a trivia tally) ----
+  const sgCard = document.createElement("div"); sgCard.className="card";
+  sgCard.innerHTML = `<div class="stage-title">&#9733; Study Guide</div>
+    <div class="meta-row">Segal's exact 46 numbered review questions - the most authoritative place to study.</div>
+    <button class="action" id="goStudyGuide" style="margin-top:8px;">Open Study Guide &rarr;</button>`;
+  root.appendChild(sgCard);
+  sgCard.querySelector("#goStudyGuide").onclick = ()=>{
+    currentMode = "studyguide";
+    document.querySelectorAll("nav.tabs button").forEach(b=>{ b.classList.remove("active"); if (b.dataset.mode==="studyguide") b.classList.add("active"); });
+    render();
+  };
 }
 
 // ---------- LAB PRACTICE (per-lab, mixed picture-ID + fill-blank, manual Next) ----------
@@ -1075,13 +1139,13 @@ function renderCategoryPractice(root, category){
   } else {
     if (fellBack){
       const allDone = document.createElement("div"); allDone.className="card section-cleared";
-      const catOrder = ["media","biochem","abx","pathid"];
-      const nextCat = catOrder[(catOrder.indexOf(category)+1) % catOrder.length];
       allDone.innerHTML = `<div class="headline">&#9989; ${CATEGORY_LABEL[category]} is cleared!</div>
         <div class="sub">Everything here is nailed down (and nothing's flagged) - still showing the full set below for extra reps.</div>`;
       const nextBtn = document.createElement("button");
-      nextBtn.className = "action"; nextBtn.textContent = `Move on to ${CATEGORY_LABEL[nextCat]} →`;
-      nextBtn.onclick = ()=>{ currentMode = nextCat; categoryPracticeCurrent[nextCat]=null; document.querySelectorAll("nav.tabs button").forEach(b=>{ b.classList.remove("active"); if (b.dataset.mode===nextCat) b.classList.add("active"); }); render(); };
+      // Tests (biochem) is the only category tab left in the nav as of v12 - nothing to
+      // cycle to, so "cleared" always offers to head back to Home instead.
+      nextBtn.className = "action"; nextBtn.textContent = `Move on to Home →`;
+      nextBtn.onclick = ()=>{ currentMode = "home"; document.querySelectorAll("nav.tabs button").forEach(b=>{ b.classList.remove("active"); if (b.dataset.mode==="home") b.classList.add("active"); }); render(); };
       allDone.appendChild(nextBtn);
       root.appendChild(allDone);
     }
@@ -1734,16 +1798,18 @@ function startExam(n){
   for (let i=0; i<stationCount; i++){
     stations.push(Math.random() < 0.5 ? [pickedImg[i], pickedFb[i]] : [pickedFb[i], pickedImg[i]]);
   }
-  examState = {n: stationCount, stations, stationIdx:0, qIdx:0, finished:false};
+  examState = {n: stationCount, stations, stationIdx:0, qIdx:0, finished:false, missed:[]};
 }
 function renderExamStation(root){
   const st = examState.stations[examState.stationIdx];
   const q = st[examState.qIdx];
+  const id = q.type==="img" ? q.it.id : "fb_"+q.idx;
   const card = document.createElement("div"); card.className="card";
   let bodyHtml = "";
   if (q.type==="img") bodyHtml = `<img class="specimen${q.it.shapeIcon?' shape-icon':''}" src="${q.it.img}">`;
   else bodyHtml = `<div class="stage-title">${q.it.q}</div>`;
   card.innerHTML = `<div class="stage-title">Station ${examState.stationIdx+1} of ${examState.n} &middot; Question ${examState.qIdx+1} of 2</div>
+    <div class="flag-row">${flagButtonHtml(id)}</div>
     ${bodyHtml}
     <input type="text" id="examInput" placeholder="Type your answer...">
     <div style="margin-top:10px;">
@@ -1752,6 +1818,7 @@ function renderExamStation(root){
     </div>
     <div id="examFeedback"></div>`;
   root.appendChild(card);
+  wireFlagButtons(card);
   const input = card.querySelector("#examInput"); input.focus();
   input.addEventListener("keydown", e=>{ if (e.key==="Enter" && !input.disabled) submit(); });
   card.querySelector("#examSubmit").onclick = submit;
@@ -1760,10 +1827,16 @@ function renderExamStation(root){
     const answer = q.type==="img" ? q.it.answer : q.it.a;
     const aliases = q.type==="img" ? q.it.aliases : q.it.aliases;
     const correct = fuzzyMatch(input.value, answer, aliases);
-    const id = q.type==="img" ? q.it.id : "fb_"+q.idx;
     record(id, correct);
+    let autoFlagNote = "";
+    if (!correct){
+      setFlag(id, true); // can only turn a flag ON - never risks un-flagging something already flagged
+      refreshFlagButton(card, id);
+      examState.missed.push(id);
+      autoFlagNote = `<div style="font-size:12px; margin-top:6px; color:var(--amber);">&#9873; Added to your flagged list for review.</div>`;
+    }
     // answerExtrasHtml returns "" here since currentMode==="exam" - no hints/explanations during exam practice
-    card.querySelector("#examFeedback").innerHTML = `<div class="feedback ${correct?'correct':'incorrect'}">${correct?'Correct!':'Not quite.'} Answer: <b>${answer}</b></div>${answerExtrasHtml(q.it.hint,"")}`;
+    card.querySelector("#examFeedback").innerHTML = `<div class="feedback ${correct?'correct':'incorrect'}">${correct?'Correct!':'Not quite.'} Answer: <b>${answer}</b></div>${answerExtrasHtml(q.it.hint,"")}${autoFlagNote}`;
     input.disabled=true;
     card.querySelector("#examSubmit").style.display = "none";
     card.querySelector("#examNext").style.display = "inline-block";
@@ -1777,10 +1850,24 @@ function renderExamStation(root){
 }
 function renderExamSummary(root){
   const card = document.createElement("div"); card.className="card";
-  card.innerHTML = `<div class="stage-title">Exam complete</div><div class="meta-row">Score this session: ${score.correct}/${score.total}</div>
-    <button class="action" id="examAgain">New Exam</button>`;
+  card.innerHTML = `<div class="stage-title">Exam complete</div><div class="meta-row">Score this session: ${score.correct}/${score.total}</div>`;
   root.appendChild(card);
-  card.querySelector("#examAgain").onclick = ()=>{ examState=null; render(); };
+
+  // Show what to go review BEFORE the "New Exam" button, so it's seen before you're
+  // tempted to just start over.
+  const missed = examState.missed || [];
+  if (missed.length){
+    const missedCard = document.createElement("div"); missedCard.className="card";
+    missedCard.style.borderLeft = "4px solid #c97a2b";
+    missedCard.innerHTML = `<div class="stage-title">&#9873; Missed this session (${missed.length}) &mdash; now flagged for review</div>` +
+      missed.map(id=>`<div class="review-item">${labelForId(id)}</div>`).join("");
+    root.appendChild(missedCard);
+  }
+
+  const againCard = document.createElement("div"); againCard.className="card";
+  againCard.innerHTML = `<button class="action" id="examAgain">New Exam</button>`;
+  root.appendChild(againCard);
+  againCard.querySelector("#examAgain").onclick = ()=>{ examState=null; render(); };
 }
 
 // ---------- PROGRESS ----------
