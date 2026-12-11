@@ -342,6 +342,56 @@
       with a direct "Open Study Guide ->" shortcut button, now that Study Guide needs one
       fewer tap to reach from the nav reorder above.
 -->
+<!--
+  v13 (2026-12-11, <24h out): Exam mode rebuilt as 5 fixed, pre-planned, sequentially-unlocked
+  practice exams (A-E), per Sharif's explicit request.
+    - The randomized "pick a length, get a random mix" Exam mode is replaced by 5 FIXED exams,
+      each exactly 25 stations / 50 questions, computed ONCE (not at runtime) so every run of
+      "Exam A" is the identical, same exam every time - only your answers change.
+    - Full-coverage guarantee: every one of the app's 217 testable items (37 picture-ID + 160
+      fill-blank + 11 microscope-part + 9 oil-immersion-part) appears in at least one of the 5
+      exams, verified programmatically. Two formats were deliberately left OUT of the fixed
+      exams: the "match part to function" microscope variant and the 7 procedure-order
+      (sequence) drills - neither reduces to a single short typed answer the way the real
+      written practical does, and the knowledge they test already has a short-answer
+      equivalent elsewhere in the fill-blank pool, so nothing is actually untested.
+    - Note on "236": the Progress tab's overall-readiness % is built from 236 tracked items,
+      which double-counts each microscope part once for "name it" and once for "match its
+      function" (ms_/mpart_) and adds the 7 sequence drills. The 217 figure above is the real
+      count of items that fit a written short-answer exam station; the other ~19 are still
+      fully practiced via the Lab-1 pages and the Images/Microscope/Oil-immersion tabs, just
+      not as fixed-exam stations.
+    - Items with many Study-Guide questions behind them (esp. Lab 6/Lab 9) are spread as
+      evenly as possible across all 5 exams rather than clustering in one - items repeat at
+      most twice across the 5 exams, and only as many times as needed to fill exactly 50
+      questions per exam.
+    - New exam-question type: microscope and oil-immersion parts now appear as a written
+      station too - the diagram is shown with ONE part circled (a plain highlighted ring, not
+      a clickable lettered dot), and you type the part's name, graded the same way as every
+      other short-answer question.
+    - Sequential unlock: Exam A is always available. Exam B/C/D/E stay locked until the exam
+      right before it has been taken at least once (attempted, not necessarily passed) - shown
+      on a new Exam hub with all 5 as cards, each showing last score, best score, and lock
+      state.
+    - Immediate right/wrong feedback (already true since v12) is unchanged. Flag/unflag during
+      an exam is unchanged (toggleFlag, full control) - but the flag button is now right next
+      to Submit/Next instead of up by the question header, since that's where your hand
+      already is.
+    - Wrong answers still auto-flag for review (setFlag, can only turn ON). Exam Summary now
+      scores from the exam's OWN tally (examState.correct/total) instead of the app-wide
+      session scorebar that v12 was accidentally reading (that counter includes every other
+      practice mode done in the same sitting, not just the exam) - so your A-E scores are now
+      actually comparable to each other.
+    - Exam Summary also stores the attempt (score + date) per letter, and shows a small A-E
+      score table so you can see whether you're actually improving exam to exam, plus a
+      "Take Exam <next>" button when finishing just unlocked the next one.
+    - Added a persistent, always-visible readiness progress bar to the page header itself (not
+      just the Home hero) - it's on every single tab now, using the same ready/total % Home
+      already computed.
+    - New "Next up" card on Home: a single, clear next action (take the next exam you haven't
+      attempted yet, or - once all 5 are done - retake your lowest-scoring one) so there's
+      always one obvious next step instead of having to decide where to go.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -458,15 +508,41 @@ textarea.note-input { width:100%; padding:8px; border-radius:8px; border:1px sol
 .match-cols > div { flex:1; min-width:0; }
 .sg-question-card { border-left:4px solid var(--accent2); }
 .sg-practice-label { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-soft); background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:2px 8px; margin-bottom:8px; }
+/* v13: persistent header progress bar */
+header { flex-direction:column; align-items:stretch; }
+.header-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; width:100%; }
+.header-progress-row { display:flex; align-items:center; gap:10px; margin-top:8px; }
+.header-progress-row .progress-outer { height:8px; flex:1; }
+.header-progress-row span { font-size:11px; color:var(--ink-soft); white-space:nowrap; font-weight:600; }
+/* v13: non-interactive highlighted point marker for microscope/oil-immersion exam questions */
+.exam-marker { position:absolute; width:26px; height:26px; border-radius:50%; border:3px solid #e0393a; background:rgba(224,57,58,0.18); transform:translate(-50%,-50%); box-shadow:0 0 0 4px rgba(224,57,58,0.25); animation:examMarkerPulse 1.4s ease-in-out infinite; pointer-events:none; }
+@keyframes examMarkerPulse { 0%,100% { box-shadow:0 0 0 4px rgba(224,57,58,0.25); } 50% { box-shadow:0 0 0 9px rgba(224,57,58,0.08); } }
+/* v13: fixed-exam hub cards */
+.exam-hub-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; margin-top:10px; }
+.exam-hub-card { border:1px solid var(--border); border-radius:10px; padding:14px; background:var(--bg); }
+.exam-hub-card.locked { opacity:0.55; }
+.exam-hub-card .exam-letter { font-size:22px; font-weight:800; }
+.exam-hub-card .exam-scoreline { font-size:13px; color:var(--ink-soft); margin:6px 0 10px; }
+.exam-hub-card button.action { width:100%; }
+.exam-hub-card .lock-note { font-size:12px; color:var(--ink-soft); }
+.next-up-card { border:2px solid var(--accent2); background:linear-gradient(135deg, var(--card), var(--bg)); }
+.next-up-card button.action { background:var(--accent2); font-size:15px; padding:11px 18px; }
+.flag-row.flag-row-bottom { justify-content:flex-start; margin:10px 0 0; }
 </style>
 </head>
 <body>
 <header>
-  <h1>&#129440; BIO 207 Lab Practical Trainer</h1>
-  <div>
-    <button class="ghost" id="themeBtn">&#9728;/&#9790;</button>
-    <button class="ghost" id="exportBtn">Save progress</button>
-    <label class="ghost" style="cursor:pointer;">Load<input type="file" id="importFile" accept="application/json" style="display:none;"></label>
+  <div class="header-top">
+    <h1>&#129440; BIO 207 Lab Practical Trainer</h1>
+    <div>
+      <button class="ghost" id="themeBtn">&#9728;/&#9790;</button>
+      <button class="ghost" id="exportBtn">Save progress</button>
+      <label class="ghost" style="cursor:pointer;">Load<input type="file" id="importFile" accept="application/json" style="display:none;"></label>
+    </div>
+  </div>
+  <div class="header-progress-row">
+    <div class="progress-outer"><div class="progress-inner" id="globalProgressBar" style="width:0%;"></div></div>
+    <span id="globalProgressLabel"></span>
   </div>
 </header>
 <nav class="tabs" id="tabs">
@@ -854,7 +930,21 @@ function buildFlaggedExportText(ids){
   return lines.join("\n");
 }
 
+// v13: lives in the static <header> (outside #appRoot), so it's on every single tab/page,
+// not just Home - called at the top of every render() so it's always current.
+function updateGlobalProgress(){
+  const bar = document.getElementById("globalProgressBar");
+  const label = document.getElementById("globalProgressLabel");
+  if (!bar || !label) return;
+  const ids = allIdsForMastery();
+  const ready = ids.filter(isCleared).length;
+  const pct = ids.length ? Math.round(ready/ids.length*100) : 0;
+  bar.style.width = pct+"%";
+  bar.className = "progress-inner " + readinessClass(pct);
+  label.textContent = pct+"% ready";
+}
 function render(){
+  updateGlobalProgress();
   const root = document.getElementById("appRoot");
   root.innerHTML = "";
   if (currentMode==="home") renderHome(root);
@@ -946,6 +1036,41 @@ function renderHome(root){
     <div class="progress-outer"><div class="progress-inner ${readinessClass(pct)}" style="width:${pct}%;"></div></div>
   `;
   root.appendChild(hero);
+
+  // ---- "Next up" - one clear next action, so there's never a question of where to go ----
+  const nextUp = document.createElement("div"); nextUp.className="card next-up-card";
+  const untaken = nextUntakenExam();
+  // Whichever exam scored lowest on its last attempt - used once all 5 have been taken.
+  let worst = EXAM_LETTERS[0];
+  EXAM_LETTERS.forEach(L=>{
+    const a = examLastAttempt(L), b = examLastAttempt(worst);
+    if (a && b && a.correct/a.total < b.correct/b.total) worst = L;
+  });
+  const targetLetter = untaken || worst;
+  if (untaken){
+    const already = EXAM_LETTERS.indexOf(untaken) > 0;
+    nextUp.innerHTML = `<div class="stage-title">\u{1F3AF} Next up</div>
+      <div class="meta-row">${already ? `You've started your exam run - keep going.` : `Start your 5-exam run with the first one.`}</div>
+      <button class="action" id="goNextExam">${already?'Continue with':'Take'} Exam ${untaken} →</button>`;
+  } else {
+    const flaggedCount = allIdsForMastery().filter(isFlagged).length;
+    nextUp.innerHTML = `<div class="stage-title">\u{1F3AF} Next up</div>
+      <div class="meta-row">You've taken all 5 exams. ${flaggedCount ? `You have ${flaggedCount} item${flaggedCount===1?'':'s'} flagged for review, or retake` : 'Retake'} your lowest-scoring one for another rep.</div>
+      <button class="action" id="goNextExam">Retake Exam ${worst} →</button>${flaggedCount ? ` <button class="ghost" id="goProgress" style="margin-left:8px;">Review flagged items</button>` : ""}`;
+  }
+  root.appendChild(nextUp);
+  nextUp.querySelector("#goNextExam").onclick = ()=>{
+    document.querySelectorAll("nav.tabs button").forEach(b=>{ b.classList.remove("active"); if (b.dataset.mode==="exam") b.classList.add("active"); });
+    currentMode = "exam";
+    startFixedExam(targetLetter);
+    render();
+  };
+  const goProgressBtn = nextUp.querySelector("#goProgress");
+  if (goProgressBtn) goProgressBtn.onclick = ()=>{
+    currentMode = "progress";
+    document.querySelectorAll("nav.tabs button").forEach(b=>{ b.classList.remove("active"); if (b.dataset.mode==="progress") b.classList.add("active"); });
+    render();
+  };
 
   const dueIds = allIdsForMastery().filter(isDue);
   if (dueIds.length){
@@ -1729,6 +1854,62 @@ function nextImagesTestItem(excludeId){
 }
 
 // ---------- EXAM (stations) ----------
+// ---------- FIXED EXAMS A-E (v13) ----------
+// Computed ONCE offline (not at runtime) so "Exam A" is the same 25-station/50-question exam
+// every time you take it - only your answers change. Covers all 217 items that fit a written
+// short-answer station (37 picture-ID + 160 fill-blank + 11 microscope-part + 9 oil-immersion-
+// part); each appears at least once across the 5 exams, with at most 2 repeats, stratified by
+// Study-Guide question number so no single topic clusters into one exam. See the v13 changelog
+// comment above for why "match part to function" and the 7 sequence-order drills are not
+// included here (they don't reduce to one short typed answer the way the real exam does).
+const FIXED_EXAMS = {"A": [[{"type": "fb", "id": "fb_127"}, {"type": "fb", "id": "fb_155"}], [{"type": "fb", "id": "fb_143"}, {"type": "img", "id": "lab6_MR_test_tubes_unlabeled.png"}], [{"type": "fb", "id": "fb_4"}, {"type": "fb", "id": "fb_97"}], [{"type": "img", "id": "shape_spore_former.png"}, {"type": "fb", "id": "fb_37"}], [{"type": "fb", "id": "fb_49"}, {"type": "fb", "id": "fb_137"}], [{"type": "fb", "id": "fb_48"}, {"type": "fb", "id": "fb_0"}], [{"type": "fb", "id": "fb_13"}, {"type": "ms", "id": "ms_10"}], [{"type": "fb", "id": "fb_116"}, {"type": "fb", "id": "fb_27"}], [{"type": "ms", "id": "ms_0"}, {"type": "fb", "id": "fb_28"}], [{"type": "fb", "id": "fb_121"}, {"type": "fb", "id": "fb_146"}], [{"type": "fb", "id": "fb_79"}, {"type": "fb", "id": "fb_111"}], [{"type": "ms", "id": "ms_5"}, {"type": "fb", "id": "fb_22"}], [{"type": "img", "id": "objective_scanning_4x.png"}, {"type": "fb", "id": "fb_139"}], [{"type": "fb", "id": "fb_17"}, {"type": "fb", "id": "fb_2"}], [{"type": "fb", "id": "fb_96"}, {"type": "fb", "id": "fb_71"}], [{"type": "fb", "id": "fb_90"}, {"type": "fb", "id": "fb_93"}], [{"type": "img", "id": "shape_spirochaetes.png"}, {"type": "fb", "id": "fb_82"}], [{"type": "fb", "id": "fb_88"}, {"type": "img", "id": "shape_vibrios.png"}], [{"type": "fb", "id": "fb_62"}, {"type": "img", "id": "shape_chain_of_bacilli.png"}], [{"type": "img", "id": "shape_diplococci.png"}, {"type": "fb", "id": "fb_140"}], [{"type": "fb", "id": "fb_6"}, {"type": "oi", "id": "oi_0"}], [{"type": "img", "id": "kirbybauer_inoculate_plate.png"}, {"type": "oi", "id": "oi_6"}], [{"type": "fb", "id": "fb_154"}, {"type": "img", "id": "lab5_macconkey_agar_plate.png"}], [{"type": "fb", "id": "fb_101"}, {"type": "fb", "id": "fb_144"}], [{"type": "fb", "id": "fb_106"}, {"type": "fb", "id": "fb_133"}]], "B": [[{"type": "fb", "id": "fb_0"}, {"type": "fb", "id": "fb_94"}], [{"type": "fb", "id": "fb_149"}, {"type": "fb", "id": "fb_3"}], [{"type": "fb", "id": "fb_86"}, {"type": "fb", "id": "fb_147"}], [{"type": "fb", "id": "fb_40"}, {"type": "fb", "id": "fb_67"}], [{"type": "fb", "id": "fb_18"}, {"type": "fb", "id": "fb_23"}], [{"type": "fb", "id": "fb_7"}, {"type": "fb", "id": "fb_53"}], [{"type": "ms", "id": "ms_1"}, {"type": "img", "id": "kirbybauer_remove_disk_demo.png"}], [{"type": "oi", "id": "oi_7"}, {"type": "fb", "id": "fb_50"}], [{"type": "fb", "id": "fb_14"}, {"type": "oi", "id": "oi_1"}], [{"type": "img", "id": "shape_tetrad.png"}, {"type": "fb", "id": "fb_29"}], [{"type": "fb", "id": "fb_112"}, {"type": "fb", "id": "fb_73"}], [{"type": "fb", "id": "fb_158"}, {"type": "fb", "id": "fb_117"}], [{"type": "img", "id": "shape_chain_of_bacilli.png"}, {"type": "ms", "id": "ms_6"}], [{"type": "fb", "id": "fb_91"}, {"type": "fb", "id": "fb_97"}], [{"type": "img", "id": "lab10_hemolysis_alpha.png"}, {"type": "img", "id": "lab6_urease_test_tubes.png"}], [{"type": "fb", "id": "fb_134"}, {"type": "fb", "id": "fb_63"}], [{"type": "fb", "id": "fb_107"}, {"type": "fb", "id": "fb_83"}], [{"type": "fb", "id": "fb_135"}, {"type": "fb", "id": "fb_122"}], [{"type": "img", "id": "objective_low_power_10x.png"}, {"type": "img", "id": "shape_spirilla.png"}], [{"type": "fb", "id": "fb_31"}, {"type": "fb", "id": "fb_128"}], [{"type": "fb", "id": "fb_156"}, {"type": "ms", "id": "ms_4"}], [{"type": "fb", "id": "fb_123"}, {"type": "fb", "id": "fb_76"}], [{"type": "fb", "id": "fb_38"}, {"type": "fb", "id": "fb_138"}], [{"type": "img", "id": "shape_spirochaetes.png"}, {"type": "img", "id": "shape_vibrios.png"}], [{"type": "fb", "id": "fb_102"}, {"type": "fb", "id": "fb_1"}]], "C": [[{"type": "fb", "id": "fb_95"}, {"type": "fb", "id": "fb_1"}], [{"type": "ms", "id": "ms_2"}, {"type": "img", "id": "lab7_litmus_milk_gradient.png"}], [{"type": "fb", "id": "fb_91"}, {"type": "img", "id": "lab10_coagulase_test_tubes.png"}], [{"type": "fb", "id": "fb_30"}, {"type": "fb", "id": "fb_2"}], [{"type": "fb", "id": "fb_41"}, {"type": "fb", "id": "fb_80"}], [{"type": "fb", "id": "fb_103"}, {"type": "fb", "id": "fb_39"}], [{"type": "img", "id": "kirbybauer_place_disks_demo.png"}, {"type": "img", "id": "shape_tetrad.png"}], [{"type": "fb", "id": "fb_118"}, {"type": "fb", "id": "fb_152"}], [{"type": "ms", "id": "ms_7"}, {"type": "fb", "id": "fb_113"}], [{"type": "fb", "id": "fb_24"}, {"type": "oi", "id": "oi_3"}], [{"type": "ms", "id": "ms_0"}, {"type": "fb", "id": "fb_68"}], [{"type": "fb", "id": "fb_54"}, {"type": "fb", "id": "fb_57"}], [{"type": "fb", "id": "fb_43"}, {"type": "fb", "id": "fb_14"}], [{"type": "fb", "id": "fb_51"}, {"type": "fb", "id": "fb_159"}], [{"type": "fb", "id": "fb_10"}, {"type": "fb", "id": "fb_15"}], [{"type": "img", "id": "objective_high_dry_40x.png"}, {"type": "fb", "id": "fb_129"}], [{"type": "fb", "id": "fb_125"}, {"type": "fb", "id": "fb_26"}], [{"type": "oi", "id": "oi_8"}, {"type": "img", "id": "lab5_macconkey_agar_plate.png"}], [{"type": "fb", "id": "fb_32"}, {"type": "fb", "id": "fb_19"}], [{"type": "fb", "id": "fb_64"}, {"type": "fb", "id": "fb_108"}], [{"type": "img", "id": "shape_streptococci.png"}, {"type": "fb", "id": "fb_136"}], [{"type": "fb", "id": "fb_124"}, {"type": "img", "id": "lab10_hemolysis_gamma.png"}], [{"type": "fb", "id": "fb_98"}, {"type": "fb", "id": "fb_74"}], [{"type": "fb", "id": "fb_8"}, {"type": "fb", "id": "fb_21"}], [{"type": "fb", "id": "fb_9"}, {"type": "img", "id": "shape_spirilla.png"}]], "D": [[{"type": "fb", "id": "fb_145"}, {"type": "ms", "id": "ms_1"}], [{"type": "fb", "id": "fb_3"}, {"type": "img", "id": "lab7_nitrate_broth_tube.png"}], [{"type": "fb", "id": "fb_22"}, {"type": "fb", "id": "fb_75"}], [{"type": "fb", "id": "fb_141"}, {"type": "fb", "id": "fb_4"}], [{"type": "fb", "id": "fb_100"}, {"type": "fb", "id": "fb_77"}], [{"type": "fb", "id": "fb_126"}, {"type": "fb", "id": "fb_58"}], [{"type": "fb", "id": "fb_9"}, {"type": "fb", "id": "fb_45"}], [{"type": "ms", "id": "ms_3"}, {"type": "fb", "id": "fb_130"}], [{"type": "fb", "id": "fb_44"}, {"type": "img", "id": "shape_sarcina.png"}], [{"type": "fb", "id": "fb_157"}, {"type": "fb", "id": "fb_84"}], [{"type": "fb", "id": "fb_55"}, {"type": "fb", "id": "fb_150"}], [{"type": "fb", "id": "fb_104"}, {"type": "fb", "id": "fb_109"}], [{"type": "fb", "id": "fb_119"}, {"type": "img", "id": "lab6_starch_agar_plate_A.png"}], [{"type": "fb", "id": "fb_42"}, {"type": "ms", "id": "ms_8"}], [{"type": "oi", "id": "oi_4"}, {"type": "fb", "id": "fb_69"}], [{"type": "fb", "id": "fb_20"}, {"type": "fb", "id": "fb_52"}], [{"type": "oi", "id": "oi_9"}, {"type": "img", "id": "lab5_emb_agar_plate.png"}], [{"type": "fb", "id": "fb_59"}, {"type": "fb", "id": "fb_65"}], [{"type": "img", "id": "lab10_hemolysis_aerobic_vs_anaerobic.png"}, {"type": "fb", "id": "fb_11"}], [{"type": "fb", "id": "fb_33"}, {"type": "img", "id": "shape_streptococci.png"}], [{"type": "fb", "id": "fb_34"}, {"type": "fb", "id": "fb_96"}], [{"type": "fb", "id": "fb_114"}, {"type": "fb", "id": "fb_15"}], [{"type": "img", "id": "kirbybauer_zone_ruler_measurement.png"}, {"type": "fb", "id": "fb_25"}], [{"type": "fb", "id": "fb_16"}, {"type": "img", "id": "objective_oil_immersion_100x.png"}], [{"type": "fb", "id": "fb_99"}, {"type": "img", "id": "lab10_DNAse_toluidine_blue_plate.png"}]], "E": [[{"type": "fb", "id": "fb_95"}, {"type": "fb", "id": "fb_21"}], [{"type": "fb", "id": "fb_151"}, {"type": "img", "id": "lab10_hemolysis_beta_CAUTION_specimen_label_visible.png"}], [{"type": "img", "id": "lab5_PEA_plate_4organisms_unlabeled.png"}, {"type": "fb", "id": "fb_47"}], [{"type": "fb", "id": "fb_16"}, {"type": "fb", "id": "fb_36"}], [{"type": "fb", "id": "fb_83"}, {"type": "fb", "id": "fb_46"}], [{"type": "fb", "id": "fb_153"}, {"type": "img", "id": "shape_staphylococci.png"}], [{"type": "fb", "id": "fb_148"}, {"type": "fb", "id": "fb_5"}], [{"type": "img", "id": "shape_spore_former.png"}, {"type": "fb", "id": "fb_81"}], [{"type": "fb", "id": "fb_66"}, {"type": "fb", "id": "fb_85"}], [{"type": "fb", "id": "fb_92"}, {"type": "ms", "id": "ms_4"}], [{"type": "fb", "id": "fb_110"}, {"type": "fb", "id": "fb_105"}], [{"type": "fb", "id": "fb_23"}, {"type": "fb", "id": "fb_142"}], [{"type": "img", "id": "lab7_oxidase_test_strip_result.png"}, {"type": "fb", "id": "fb_78"}], [{"type": "img", "id": "lab6_lipid_hydrolysis_tributyrin.png"}, {"type": "fb", "id": "fb_12"}], [{"type": "oi", "id": "oi_5"}, {"type": "fb", "id": "fb_132"}], [{"type": "fb", "id": "fb_86"}, {"type": "oi", "id": "oi_3"}], [{"type": "fb", "id": "fb_89"}, {"type": "fb", "id": "fb_56"}], [{"type": "fb", "id": "fb_72"}, {"type": "img", "id": "kirbybauer_outcome_plate.png"}], [{"type": "fb", "id": "fb_87"}, {"type": "ms", "id": "ms_9"}], [{"type": "fb", "id": "fb_70"}, {"type": "fb", "id": "fb_60"}], [{"type": "fb", "id": "fb_131"}, {"type": "img", "id": "lab6_starch_agar_plate_B.png"}], [{"type": "fb", "id": "fb_120"}, {"type": "fb", "id": "fb_149"}], [{"type": "fb", "id": "fb_26"}, {"type": "fb", "id": "fb_61"}], [{"type": "img", "id": "shape_flagellate_rods.png"}, {"type": "fb", "id": "fb_35"}], [{"type": "fb", "id": "fb_115"}, {"type": "ms", "id": "ms_2"}]]};
+const EXAM_LETTERS = ["A","B","C","D","E"];
+const EXAM_RESULT_KEY = "bio207_fixed_exam_results_v1";
+let examResults = {};
+try { examResults = JSON.parse(localStorage.getItem(EXAM_RESULT_KEY) || "{}"); } catch(e) { examResults = {}; }
+EXAM_LETTERS.forEach(L=>{ if (!examResults[L] || !Array.isArray(examResults[L].attempts)) examResults[L] = {attempts:[]}; });
+function saveExamResults(){ try { localStorage.setItem(EXAM_RESULT_KEY, JSON.stringify(examResults)); } catch(e){} }
+function examUnlocked(letter){
+  const i = EXAM_LETTERS.indexOf(letter);
+  if (i<=0) return true;
+  return examResults[EXAM_LETTERS[i-1]].attempts.length > 0;
+}
+function examAttempts(letter){ return examResults[letter].attempts; }
+function examLastAttempt(letter){ const a = examAttempts(letter); return a.length ? a[a.length-1] : null; }
+function examBestAttempt(letter){
+  const a = examAttempts(letter);
+  if (!a.length) return null;
+  return a.reduce((best,x)=> (!best || x.correct>best.correct) ? x : best, null);
+}
+// First exam with no attempts yet; null once all 5 have been taken at least once.
+function nextUntakenExam(){
+  for (const L of EXAM_LETTERS) if (examAttempts(L).length===0) return L;
+  return null;
+}
+// Turns a {type,id} station-slot reference from FIXED_EXAMS into the full question payload
+// needed to render it - resolved at render time (not baked into FIXED_EXAMS) so edits to
+// DATA (wording, images, aliases) stay in sync automatically.
+function resolveExamQ(ref){
+  if (ref.type==="img"){
+    const it = DATA.blindId.find(x=>x.id===ref.id);
+    return {kind:"img", id: it.id, img: it.img, shapeIcon: it.shapeIcon, answer: it.answer, aliases: it.aliases, hint: it.hint};
+  }
+  if (ref.type==="fb"){
+    const it = DATA.fillBlank[+ref.id.slice(3)];
+    return {kind:"fb", id: ref.id, q: it.q, answer: it.a, aliases: it.aliases, hint: it.hint, explanation: it.explanation};
+  }
+  if (ref.type==="ms"){
+    const i = +ref.id.slice(3);
+    const it = DATA.microscope.labels[i];
+    const pt = MS_POINTS[i];
+    return {kind:"point", id: ref.id, promptLabel:"Name the circled part on the microscope diagram:", img: DATA.microscope.img, x: pt.x, y: pt.y, answer: it.name, aliases: [], hint: it.func};
+  }
+  // ref.type==="oi"
+  const i = +ref.id.slice(3);
+  const it = DATA.oilImmersion.labels[i];
+  return {kind:"point", id: ref.id, promptLabel:"Name the circled part on the oil-immersion diagram:", img: DATA.oilImmersion.img, x: it.x, y: it.y, answer: it.name, aliases: [], hint: it.func};
+}
+
 let examState = null;
 function renderExam(root){
   if (!examState) return renderExamStart(root);
@@ -1765,56 +1946,55 @@ function weightedSampleNoReplace(items, n, weightFn){
   }
   return picked;
 }
+function examHubCardHtml(letter){
+  const unlocked = examUnlocked(letter);
+  const last = examLastAttempt(letter);
+  const best = examBestAttempt(letter);
+  let scoreline = "Not yet taken";
+  if (last) scoreline = `Last: <b>${last.correct}/${last.total}</b>${best && best.correct>last.correct ? ` &middot; Best: <b>${best.correct}/${best.total}</b>` : ""}`;
+  return `<div class="exam-hub-card${unlocked?'':' locked'}">
+    <div class="exam-letter">${unlocked?'':'\u{1F512} '}Exam ${letter}</div>
+    <div class="exam-scoreline">${unlocked ? scoreline : `<span class="lock-note">Complete Exam ${EXAM_LETTERS[EXAM_LETTERS.indexOf(letter)-1]} first</span>`}</div>
+    ${unlocked ? `<button class="action" data-start-exam="${letter}">${last ? 'Retake' : 'Start'} Exam ${letter}</button>` : `<button class="action" disabled style="opacity:0.5; cursor:not-allowed;">Locked</button>`}
+  </div>`;
+}
 function renderExamStart(root){
   const card = document.createElement("div"); card.className="card";
   const hFull = Math.max(Math.floor(hoursUntil(EXAM_DATETIME)),0);
-  card.innerHTML = `<div class="stage-title">Exam &mdash; Full Randomized Practice</div>
+  card.innerHTML = `<div class="stage-title">Exam &mdash; 5 Fixed Practice Exams (A&ndash;E)</div>
     <div class="countdown-row">
       <div class="countdown-box"><b>${hFull}</b> hours to the Practical (Sat Dec 12, 9:00 AM ET)</div>
     </div>
-    <div class="meta-row" style="margin-top:12px;">2 questions per station &mdash; always 1 picture-ID + 1 fill-in-blank, matching the real 25-station format. Every question in a session is unique (no repeats), and stations are weighted toward whichever labs Segal's own study guide gives the most questions to (heaviest: Lab 6, Lab 9, Lab 1, Lab 3 &amp; Lab 10).</div>
-    <div style="margin-top:14px;">
-      <div class="meta-row">Pick exam length:</div>
-      <select id="examLen"><option value="6">6 stations (quick)</option><option value="12">12 stations</option><option value="25" selected>25 stations (full length)</option></select>
-      <button class="action" id="examBegin" style="margin-left:10px;">Begin Exam</button>
-    </div>`;
+    <div class="meta-row" style="margin-top:12px;">25 stations / 50 questions each, matching the real format exactly. Every one of the app's 217 written-answer-style items is covered somewhere across the 5 exams. Take them in order &mdash; each unlocks the next once you've attempted the one before it &mdash; so you get a clean, comparable score trend from A to E instead of a different random mix every time.</div>
+    <div class="exam-hub-grid">${EXAM_LETTERS.map(examHubCardHtml).join("")}</div>`;
   root.appendChild(card);
-  card.querySelector("#examBegin").onclick = ()=>{
-    const n = parseInt(card.querySelector("#examLen").value);
-    startExam(n); render();
-  };
+  card.querySelectorAll("[data-start-exam]").forEach(btn=>{
+    btn.onclick = ()=>{ startFixedExam(btn.dataset.startExam); render(); };
+  });
 }
-function startExam(n){
-  const imgItems = DATA.blindId.map(it=>({type:"img", it}));
-  const fbItems = DATA.fillBlank.map((q,i)=>({type:"fb", it:q, idx:i}));
-  const labWeight = p => LAB_EXAM_WEIGHT[labKey(p.it.lab)] || 1;
-  // Each station needs one of each type, drawn without replacement from its own pool - so
-  // the number of stations we can actually run is capped by whichever pool is smaller
-  // (picture-ID, at 37 items, is always the limiting one for any realistic exam length).
-  const pickedImg = weightedSampleNoReplace(imgItems, n, labWeight);
-  const pickedFb = weightedSampleNoReplace(fbItems, n, labWeight);
-  const stationCount = Math.min(pickedImg.length, pickedFb.length);
-  const stations = [];
-  for (let i=0; i<stationCount; i++){
-    stations.push(Math.random() < 0.5 ? [pickedImg[i], pickedFb[i]] : [pickedFb[i], pickedImg[i]]);
-  }
-  examState = {n: stationCount, stations, stationIdx:0, qIdx:0, finished:false, missed:[]};
+function startFixedExam(letter){
+  examState = {letter, n: FIXED_EXAMS[letter].length, stations: FIXED_EXAMS[letter], stationIdx:0, qIdx:0, finished:false, missed:[], correct:0, total:0};
 }
 function renderExamStation(root){
   const st = examState.stations[examState.stationIdx];
-  const q = st[examState.qIdx];
-  const id = q.type==="img" ? q.it.id : "fb_"+q.idx;
+  const ref = st[examState.qIdx];
+  const q = resolveExamQ(ref);
+  const id = q.id;
   const card = document.createElement("div"); card.className="card";
   let bodyHtml = "";
-  if (q.type==="img") bodyHtml = `<img class="specimen${q.it.shapeIcon?' shape-icon':''}" src="${q.it.img}">`;
-  else bodyHtml = `<div class="stage-title">${q.it.q}</div>`;
-  card.innerHTML = `<div class="stage-title">Station ${examState.stationIdx+1} of ${examState.n} &middot; Question ${examState.qIdx+1} of 2</div>
-    <div class="flag-row">${flagButtonHtml(id)}</div>
+  if (q.kind==="img") bodyHtml = `<img class="specimen${q.shapeIcon?' shape-icon':''}" src="${q.img}">`;
+  else if (q.kind==="fb") bodyHtml = `<div class="stage-title">${q.q}</div>`;
+  else { // kind==="point": microscope / oil-immersion part, one part circled, no clickable dots
+    bodyHtml = `<div class="stage-title">${q.promptLabel}</div>
+      <div class="pin-wrap"><img class="specimen" style="max-height:420px;" src="${q.img}"><div class="exam-marker" style="left:${q.x}%; top:${q.y}%;"></div></div>`;
+  }
+  card.innerHTML = `<div class="stage-title">Exam ${examState.letter} &middot; Station ${examState.stationIdx+1} of ${examState.n} &middot; Question ${examState.qIdx+1} of 2</div>
     ${bodyHtml}
     <input type="text" id="examInput" placeholder="Type your answer...">
-    <div style="margin-top:10px;">
+    <div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
       <button class="action" id="examSubmit">Submit</button>
       <button class="action" id="examNext" style="display:none; background:var(--accent2);">${examState.qIdx>=1 ? 'Next Station \u2192' : 'Next Question \u2192'}</button>
+      <div class="flag-row flag-row-bottom" style="margin:0;">${flagButtonHtml(id)}</div>
     </div>
     <div id="examFeedback"></div>`;
   root.appendChild(card);
@@ -1824,10 +2004,9 @@ function renderExamStation(root){
   card.querySelector("#examSubmit").onclick = submit;
   card.querySelector("#examNext").onclick = advance;
   function submit(){
-    const answer = q.type==="img" ? q.it.answer : q.it.a;
-    const aliases = q.type==="img" ? q.it.aliases : q.it.aliases;
-    const correct = fuzzyMatch(input.value, answer, aliases);
+    const correct = fuzzyMatch(input.value, q.answer, q.aliases);
     record(id, correct);
+    examState.total++; if (correct) examState.correct++;
     let autoFlagNote = "";
     if (!correct){
       setFlag(id, true); // can only turn a flag ON - never risks un-flagging something already flagged
@@ -1836,10 +2015,11 @@ function renderExamStation(root){
       autoFlagNote = `<div style="font-size:12px; margin-top:6px; color:var(--amber);">&#9873; Added to your flagged list for review.</div>`;
     }
     // answerExtrasHtml returns "" here since currentMode==="exam" - no hints/explanations during exam practice
-    card.querySelector("#examFeedback").innerHTML = `<div class="feedback ${correct?'correct':'incorrect'}">${correct?'Correct!':'Not quite.'} Answer: <b>${answer}</b></div>${answerExtrasHtml(q.it.hint,"")}${autoFlagNote}`;
+    card.querySelector("#examFeedback").innerHTML = `<div class="feedback ${correct?'correct':'incorrect'}">${correct?'Correct!':'Not quite.'} Answer: <b>${q.answer}</b></div>${answerExtrasHtml(q.hint,"")}${autoFlagNote}`;
     input.disabled=true;
     card.querySelector("#examSubmit").style.display = "none";
     card.querySelector("#examNext").style.display = "inline-block";
+    card.querySelector("#examNext").focus();
   }
   function advance(){
     examState.qIdx++;
@@ -1849,12 +2029,30 @@ function renderExamStation(root){
   }
 }
 function renderExamSummary(root){
+  const letter = examState.letter;
+  // Record this attempt BEFORE rendering, so the comparison table below already includes it
+  // and the next exam's unlock state is correct on this very screen.
+  examResults[letter].attempts.push({correct: examState.correct, total: examState.total, date: Date.now()});
+  saveExamResults();
+
   const card = document.createElement("div"); card.className="card";
-  card.innerHTML = `<div class="stage-title">Exam complete</div><div class="meta-row">Score this session: ${score.correct}/${score.total}</div>`;
+  card.innerHTML = `<div class="stage-title">Exam ${letter} complete</div><div class="meta-row">Score: ${examState.correct}/${examState.total}</div>`;
   root.appendChild(card);
 
-  // Show what to go review BEFORE the "New Exam" button, so it's seen before you're
-  // tempted to just start over.
+  // A-E comparison table, right up front, so you can see the trend at a glance.
+  const cmpCard = document.createElement("div"); cmpCard.className="card";
+  cmpCard.innerHTML = `<div class="stage-title">Your exams so far</div>` +
+    EXAM_LETTERS.map(L=>{
+      const last = examLastAttempt(L);
+      const best = examBestAttempt(L);
+      const line = !last ? `<span class="lock-note">not taken</span>` :
+        `${last.correct}/${last.total}${best && best.correct>last.correct ? ` (best ${best.correct}/${best.total})` : ""}`;
+      return `<div class="review-item" style="display:flex; justify-content:space-between;"><span>${L===letter?'<b>':''}Exam ${L}${L===letter?'</b>':''}</span><span>${line}</span></div>`;
+    }).join("");
+  root.appendChild(cmpCard);
+
+  // Show what to go review BEFORE the "next step" buttons, so it's seen before you're
+  // tempted to just move on.
   const missed = examState.missed || [];
   if (missed.length){
     const missedCard = document.createElement("div"); missedCard.className="card";
@@ -1864,10 +2062,15 @@ function renderExamSummary(root){
     root.appendChild(missedCard);
   }
 
-  const againCard = document.createElement("div"); againCard.className="card";
-  againCard.innerHTML = `<button class="action" id="examAgain">New Exam</button>`;
-  root.appendChild(againCard);
-  againCard.querySelector("#examAgain").onclick = ()=>{ examState=null; render(); };
+  const nextCard = document.createElement("div"); nextCard.className="card";
+  const nextIdx = EXAM_LETTERS.indexOf(letter)+1;
+  const nextLetter = nextIdx < EXAM_LETTERS.length ? EXAM_LETTERS[nextIdx] : null;
+  let nextBtnHtml = `<button class="action" id="examBack">Back to Exam hub</button>`;
+  if (nextLetter) nextBtnHtml = `<button class="action" id="examNextOne" style="background:var(--accent2); margin-right:8px;">Take Exam ${nextLetter} \u2192</button>` + nextBtnHtml;
+  nextCard.innerHTML = nextBtnHtml;
+  root.appendChild(nextCard);
+  const backBtn = nextCard.querySelector("#examBack"); if (backBtn) backBtn.onclick = ()=>{ examState=null; render(); };
+  const nextBtn = nextCard.querySelector("#examNextOne"); if (nextBtn) nextBtn.onclick = ()=>{ startFixedExam(nextLetter); render(); };
 }
 
 // ---------- PROGRESS ----------
